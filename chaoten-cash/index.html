@@ -315,7 +315,15 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clea
 async function copy(text,label){try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}toast((label||"Text")+" kopiert")}
 function normPhone(x){let s=String(x||"").trim().replace(/[^\d+]/g,"");if(!s)return"";if(s.startsWith("+"))s=s.slice(1);else if(s.startsWith("00"))s=s.slice(2);else if(s.startsWith("0"))s="43"+s.slice(1);return s.replace(/\D/g,"")}
 const phoneFmt=s=>s?"+"+s.replace(/^(\d{2})(\d{3,4})(\d+)$/,"$1 $2 $3"):"";
-function wa(text,phone){window.open("https://wa.me/"+(phone?normPhone(phone):"")+"?text="+encodeURIComponent(text),"_blank")}
+const MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+function openWA(phone,text){const ph=phone?normPhone(phone):"",t=text?encodeURIComponent(text):"";
+  const web="https://wa.me/"+ph+(t?"?text="+t:"");
+  if(!MOBILE){window.open(web,"_blank");return}
+  /* Handy: WhatsApp direkt öffnen, die App bleibt dabei unverändert im Hintergrund – Zurück führt sauber hierher */
+  let left=false;const h=()=>{if(document.hidden)left=true};document.addEventListener("visibilitychange",h);
+  location.href="whatsapp://send?"+(ph?"phone="+ph:"")+(t?(ph?"&":"")+"text="+t:"");
+  setTimeout(()=>{document.removeEventListener("visibilitychange",h);if(!left&&!document.hidden)toast("WhatsApp ließ sich nicht öffnen – ist die App installiert?")},1600)}
+function wa(text,phone){openWA(phone,text)}
 async function run(fn){try{return await fn()}catch(e){console.error(e);toast(e.message||"Das hat nicht geklappt.");}}
 
 const IC={
@@ -822,7 +830,7 @@ const ACT={
   async logout(){closeSheet();await API.logout();location.hash="#/"},
   copy(el){copy(el.dataset.v,el.dataset.l)},
   wa(el){wa(el.dataset.v,el.dataset.p)},
-  wachat(el){window.open("https://wa.me/"+normPhone(el.dataset.p),"_blank")},
+  wachat(el){openWA(el.dataset.p)},
   editphone(){sheet(`<h3>Handynummer</h3><p class="muted" style="font-size:13px">Damit dich die anderen per WhatsApp an offene Positionen erinnern können.</p><label class="field" style="margin-top:12px"><span>Handynummer</span><input class="inp" id="ephone" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(S.me.phone?"+"+S.me.phone:"")}"></label><button class="btn dark" data-act="savephone">Speichern</button>`)},
   async savephone(){const ph=normPhone($("#ephone").value);if(ph&&ph.length<9)return toast("Bitte die Nummer prüfen.");await API.setPhone(ph);closeSheet();toast("Handynummer gespeichert")},
   rsel(el){const id=el.dataset.id;REM.has(id)?REM.delete(id):REM.set(id,1);render()},
