@@ -356,7 +356,7 @@ const SAMPLE={merchant:"Hotel Brunner, Reiteralm",date:"2026-04-10",total:85.00,
  {name:"Weiß gespritzt 1/4",qty:2,amount:8.40},{name:"Peperonata",qty:2,amount:30.20},{name:"Trinkgeld",qty:1,amount:4.50,kind:"anteilig"}]};
 function demoSeed(){
   const ppl=[["u1","Thomas","L.",1,"19043002345732"],["u2","Michaela","D.",0,"20111822260701"],["u3","Gerlinde","M.",0,"32000000123458"],["u4","Wolfgang","M.",0,"12000516587010"],["u5","Nicole","T.",0,"34000000025474"],["u6","Christoph","B.",0,"60000000079100"],["u7","Ilse","M.",0,"20404000004020"],["u8","Jürgen","P.",0,""],["u9","Lisi","S.",0,""]];
-  const D={profiles:ppl.map(([id,f,l,a,b])=>({id,first_name:f,last_name:l,is_admin:!!a,active:true,must_setup:!b,iban:b?makeIban("AT",b.padEnd(16,"0")):null})),bills:[],members:[],items:[],claims:[],payments:[]};
+  const D={profiles:ppl.map(([id,f,l,a,b])=>({id,first_name:f,last_name:l,is_admin:!!a,active:true,must_setup:!b,iban:null})),bills:[],members:[],items:[],claims:[],payments:[]};
   const day=n=>new Date(Date.now()-n*864e5).toISOString();
   function bill(id,by,merchant,dAgo,status,members,items){D.bills.push({id,created_by:by,merchant,bill_date:day(dAgo).slice(0,10),total:null,status,has_image:true,created_at:day(dAgo),paid_at:status==="bezahlt"?day(dAgo-3):null});
     members.forEach(([u,done])=>D.members.push({bill_id:id,user_id:u,done}));
@@ -391,7 +391,7 @@ function fakeReceipt(D,bid){const b=D.bills.find(x=>x.id===bid),its=D.items.filt
   x.fillRect(28,y,W-56,1);y+=36;t("Summe in €",y,"left","bold 19px");t((its.reduce((s,i)=>s+cents(i.amount),0)/100).toFixed(2).replace(".",","),y,"right","bold 19px");
   y+=50;t("– Demo-Beleg –",y,"center","13px");return c.toDataURL("image/jpeg",.85)}
 function DemoAPI(){
-  const K="chaotencash_demo_v6";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
+  const K="chaotencash_demo_v7";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
   let meId=localStorage.getItem(K+"_me")||"";
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const pub=()=>{save();S={...D,me:D.profiles.find(p=>p.id===meId&&p.active)||null};onData()};
