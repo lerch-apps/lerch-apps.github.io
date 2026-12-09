@@ -182,6 +182,7 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .dright .total{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .dright .msi,.dright .sub{text-align:right}
 .dh1{font-size:25px;margin:4px 0 6px;overflow-wrap:anywhere}
+.mbtns{display:flex;gap:6px;flex:none}.copy.wab{color:var(--green);border-color:#CFE5D7;padding:7px 9px}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -435,7 +436,7 @@ function DemoAPI(){
     async deleteBill(bid){D.bills=D.bills.filter(b=>b.id!==bid);D.items=D.items.filter(i=>i.bill_id!==bid);D.members=D.members.filter(i=>i.bill_id!==bid);D.claims=D.claims.filter(i=>i.bill_id!==bid);D.payments=D.payments.filter(i=>i.bill_id!==bid);localStorage.removeItem(K+"_img_"+bid);pub()},
     async image(bid){return localStorage.getItem(K+"_img_"+bid)||(/^b\d$/.test(bid)?fakeReceipt(D,bid):null)},
     async addMember(f,l){admin();const id=uid();D.profiles.push({id,first_name:f,last_name:l,is_admin:false,active:true,must_setup:true,iban:null});pub();return{id,code:code()}},
-    async renameMember(id,f,l,ph){admin();Object.assign(D.profiles.find(p=>p.id===id),{first_name:f,last_name:l,phone:ph||null});pub()},
+    async renameMember(id,f,l,ph,em){admin();Object.assign(D.profiles.find(p=>p.id===id),{first_name:f,last_name:l,phone:ph||null,email:em||null});pub()},
     async resetCode(id){admin();D.profiles.find(p=>p.id===id).must_setup=true;pub();return code()},
     async removeMember(id){admin();if(id===me())throw new Error("Du kannst dich nicht selbst entfernen.");D.profiles.find(p=>p.id===id).active=false;pub()},
     async setAdmin(id,v){admin();if(!v&&D.profiles.filter(p=>p.active&&p.is_admin).length<2)throw new Error("Es muss mindestens einen Administrator geben.");D.profiles.find(p=>p.id===id).is_admin=v;pub()},
@@ -485,7 +486,7 @@ function LiveAPI(){
     deleteBill:b=>after(rpc("cc_delete_bill",{p_bill:b})),
     async image(b){const{data,error}=await sb.from("bill_images").select("data").eq("bill_id",b).maybeSingle();if(error)throw new Error(error.message);return data?.data},
     addMember:(f,l)=>after(rpc("cc_admin_add",{p_first:f,p_last:l})),
-    renameMember:(id,f,l,ph)=>after(rpc("cc_admin_rename",{p_id:id,p_first:f,p_last:l,p_phone:ph||""})),
+    renameMember:(id,f,l,ph,em)=>after(rpc("cc_admin_rename",{p_id:id,p_first:f,p_last:l,p_phone:ph||"",p_email:em||""})),
     resetCode:id=>after(rpc("cc_admin_reset_code",{p_id:id})),
     removeMember:id=>after(rpc("cc_admin_remove",{p_id:id})),
     setAdmin:(id,v)=>after(rpc("cc_admin_set_admin",{p_id:id,p_val:v}))
@@ -749,7 +750,7 @@ async function startScan(file){let img;try{img=await compress(file)}catch(e){ret
 /* ---------- Gruppe & Profil ---------- */
 function pageGroup(){const A=S.me.is_admin,L=activeMembers();
   return`${header()}<div class="eyebrow">${L.length} Mitglieder</div><h1 style="margin:4px 0 6px">Die Chaoten</h1><p class="muted" style="font-size:13px;margin-bottom:14px">Tippe auf „IBAN“, um sie für die Bank-App zu kopieren.</p>
-  <div class="mlist">${L.map(p=>`<div class="mrow" ${A?`data-act="member" data-id="${p.id}" style="cursor:pointer"`:""}><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}${p.is_admin?'<span class="badge">Admin</span>':""}${p.must_setup?'<span class="badge red">noch nicht angemeldet</span>':""}</div><div class="ib">${p.iban?esc(ibanFmt(p.iban)):"keine IBAN hinterlegt"}</div></div>${p.iban?`<button class="copy" data-act="copy" data-v="${esc(ibanClean(p.iban))}" data-l="IBAN">${IC.copy} IBAN</button>`:""}</div>`).join("")}</div>
+  <div class="mlist">${L.map(p=>`<div class="mrow" ${A?`data-act="member" data-id="${p.id}" style="cursor:pointer"`:""}><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}${p.is_admin?'<span class="badge">Admin</span>':""}${p.must_setup?'<span class="badge red">noch nicht angemeldet</span>':""}</div><div class="ib">${p.iban?esc(ibanFmt(p.iban)):"keine IBAN hinterlegt"}</div></div><div class="mbtns">${p.phone&&p.id!==S.me.id?`<button class="copy wab" data-act="wachat" data-p="${esc(p.phone)}" aria-label="WhatsApp">${IC.wa}</button>`:""}${p.iban?`<button class="copy" data-act="copy" data-v="${esc(ibanClean(p.iban))}" data-l="IBAN">${IC.copy} IBAN</button>`:""}</div></div>`).join("")}</div>
   ${A?`<div class="stack" style="margin-top:16px"><button class="btn dark" data-act="addmember">+ Mitglied hinzufügen</button></div><p class="hint">Als Administrator tippst du auf ein Mitglied, um den Namen zu ändern, einen neuen Startcode zu schicken oder es zu entfernen.</p>`:""}`}
 function pageProfile(){const me=S.me;
   return`${header()}<div class="eyebrow">Mein Profil</div><h1 style="margin:4px 0 16px">${esc(me.first_name)} ${esc(me.last_name)}</h1>
@@ -782,7 +783,8 @@ function codeSheet(id,code){const p=P(id),name=p?p.first_name:"";
 function memberSheet(id){const p=P(id),self=id===S.me.id;
   sheet(`<h3>${esc(p.first_name)} ${esc(p.last_name)}</h3><p class="muted" style="font-size:13px;margin-bottom:14px">${p.must_setup?"Hat sich noch nicht angemeldet.":"Angemeldet"}${p.iban?" · IBAN hinterlegt":" · keine IBAN"}</p>
   <label class="field"><span>Vorname</span><input class="inp" id="mf" value="${esc(p.first_name)}"></label><label class="field"><span>Nachname</span><input class="inp" id="ml" value="${esc(p.last_name)}"></label>
-  <label class="field"><span>Handynummer</span><input class="inp" id="mp" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(p.phone?"+"+p.phone:"")}"></label>
+  <label class="field"><span>Handynummer (WhatsApp)</span><input class="inp" id="mp" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(p.phone?"+"+p.phone:"")}"></label>
+  <label class="field"><span>E-Mail</span><input class="inp" id="me" type="email" inputmode="email" autocapitalize="off" value="${esc(p.email||"")}"></label>
   <div class="stack"><button class="btn dark" data-act="rename" data-id="${id}">Speichern</button>
   <button class="btn" data-act="newcode" data-id="${id}">Neuen Startcode erzeugen</button>
   ${self?"":`<button class="btn" data-act="mkadmin" data-id="${id}" data-v="${p.is_admin?0:1}">${p.is_admin?"Admin-Rechte entfernen":"Zum Administrator machen"}</button><button class="btn redl" data-act="rmmember" data-id="${id}">Aus der Gruppe entfernen</button>`}</div>
@@ -798,6 +800,7 @@ const ACT={
   async logout(){closeSheet();await API.logout();location.hash="#/"},
   copy(el){copy(el.dataset.v,el.dataset.l)},
   wa(el){wa(el.dataset.v,el.dataset.p)},
+  wachat(el){window.open("https://wa.me/"+normPhone(el.dataset.p),"_blank")},
   editphone(){sheet(`<h3>Handynummer</h3><p class="muted" style="font-size:13px">Damit dich die anderen per WhatsApp an offene Positionen erinnern können.</p><label class="field" style="margin-top:12px"><span>Handynummer</span><input class="inp" id="ephone" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(S.me.phone?"+"+S.me.phone:"")}"></label><button class="btn dark" data-act="savephone">Speichern</button>`)},
   async savephone(){const ph=normPhone($("#ephone").value);if(ph&&ph.length<9)return toast("Bitte die Nummer prüfen.");await API.setPhone(ph);closeSheet();toast("Handynummer gespeichert")},
   rsel(el){const id=el.dataset.id;REM.has(id)?REM.delete(id):REM.set(id,1);render()},
@@ -882,7 +885,7 @@ const ACT={
   member(el){if(el.closest("[data-act]")!==el)return;memberSheet(el.dataset.id)},
   addmember(){sheet(`<h3>Mitglied hinzufügen</h3><label class="field" style="margin-top:12px"><span>Vorname</span><input class="inp" id="mf"></label><label class="field"><span>Nachname</span><input class="inp" id="ml"></label><button class="btn dark" data-act="createmember">Anlegen und Startcode erzeugen</button>`)},
   async createmember(){const f=$("#mf").value.trim(),l=$("#ml").value.trim();if(!f)return toast("Bitte einen Vornamen eingeben.");const r=await API.addMember(f,l);codeSheet(r.id,r.code)},
-  async rename(el){const f=$("#mf").value.trim(),l=$("#ml").value.trim();if(!f)return toast("Bitte einen Vornamen eingeben.");await API.renameMember(el.dataset.id,f,l,normPhone($("#mp").value));closeSheet();toast("Gespeichert")},
+  async rename(el){const f=$("#mf").value.trim(),l=$("#ml").value.trim();if(!f)return toast("Bitte einen Vornamen eingeben.");const em=$("#me").value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast("Bitte die E-Mail-Adresse prüfen.");await API.renameMember(el.dataset.id,f,l,normPhone($("#mp").value),em);closeSheet();toast("Gespeichert")},
   async newcode(el){if(!confirm("Neuen Startcode erzeugen? Die bisherige PIN gilt dann nicht mehr."))return;const c=await API.resetCode(el.dataset.id);codeSheet(el.dataset.id,c)},
   async mkadmin(el){await API.setAdmin(el.dataset.id,el.dataset.v==="1");closeSheet();toast("Gespeichert")},
   async rmmember(el){const p=P(el.dataset.id);if(!confirm(`${p.first_name} ${p.last_name} wirklich aus der Gruppe entfernen? Bestehende Rechnungen bleiben erhalten.`))return;await API.removeMember(el.dataset.id);closeSheet();toast("Entfernt")}
