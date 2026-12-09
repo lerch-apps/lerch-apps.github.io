@@ -701,14 +701,15 @@ function newDraft(stage,image){return{stage,image:image||null,merchant:"",date:t
 const stepHead=(n,t)=>`<a class="back" href="#/" data-act="${n===1?"cancelnew":"stepback"}">${IC.back} ${n===1?"Abbrechen":"Zurück"}</a><div class="eyebrow">Neue Rechnung · Schritt ${n} von 2</div><div class="steprow">${[1,2].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div><h1 style="margin:4px 0 14px">${t}</h1>`;
 function mineCents(d){return d.parsed.reduce((s,it)=>s+(it.mine?Math.round(cents(it.amount)*(isUnit(it)?it.mine/Number(it.qty):1)):0),0)}
 function pageMine(){const d=draft,L=d.parsed.map((it,i)=>[it,i]);
-  return`${stepHead(2,"Was hattest du?")}<p class="muted" style="font-size:13.5px;margin-bottom:14px">Du hast die Rechnung bezahlt. Tippe deine eigenen Positionen an – sie werden abgehakt, und die anderen sehen nur noch, was offen ist.</p>
+  return`${stepHead(2,"Was hattest du?")}<p class="muted" style="font-size:13.5px;margin-bottom:14px">Du hast die Rechnung bezahlt. Tippe deine eigenen Positionen an – sie werden abgehakt, und die anderen sehen nur noch, was offen ist. Hattest du selbst nichts, tippst du einfach nichts an.</p>
   <div class="items">${L.map(([it,i])=>{const m=it.mine||0;if(isUnit(it))return`<div class="item ${m?"me":""}"><span class="chk ${m?"on":""}" data-act="mstep" data-i="${i}" data-v="${m<Number(it.qty)?Number(it.qty):0}" style="cursor:pointer">${m?fq(m):""}</span><div class="iname"><span class="q">${fq(it.qty)}×</span> ${esc(it.name)}<div class="who">je ${eur(Math.round(cents(it.amount)/Number(it.qty)))} · ${m?`du ${fq(m)}, ${fq(Number(it.qty)-m)} für die anderen`:"wie viele waren deine?"}</div></div><div class="ctl mini"><button data-act="mstep" data-i="${i}" data-v="${m-1}" ${m<=0?"disabled":""}>−</button><button data-act="mstep" data-i="${i}" data-v="${m+1}" ${m>=Number(it.qty)?"disabled":""}>+</button></div></div>`;
     if(it.kind==="anteilig")return`<div class="item ro"><span class="chk auto">%</span><div class="iname">${esc(it.name)}<div class="who">wird anteilig auf alle aufgeteilt · <span class="linkbtn" data-act="tipsplit" data-i="${i}">doch nicht</span></div></div><div class="iamt">${eur(cents(it.amount))}</div></div>`;
     return`<div class="item ${m?"me":""}" data-act="mtog" data-i="${i}"><span class="chk ${m?"on tick":""}"></span><div class="iname">${Number(it.qty)!==1?`<span class="q">${fq(it.qty)}×</span> `:""}${esc(it.name)}${it.tip?`<div class="who"><span class="tipbtn" data-act="tipsplit" data-i="${i}">Auf alle aufteilen</span></div>`:""}</div><div class="iamt">${eur(cents(it.amount))}</div></div>`}).join("")}</div>
   <p class="hint">Geteilt, z. B. eine Vorspeise für zwei? Trotzdem antippen – wer mitgegessen hat, tippt sie später ebenfalls an, dann wird sie automatisch aufgeteilt.</p>
   <div class="sumchk"><span>Dein Anteil</span><b>${eur(mineCents(d))}</b></div>
+  ${mineCents(d)?"":`<div class="note" style="margin-top:14px"><b>Du hattest nichts?</b> Kein Problem – dann fordert die App die ganze Rechnung (${eur(d.parsed.reduce((s,i)=>s+cents(i.amount),0))}) von den anderen ein.</div>`}
   <div class="note" style="margin-top:14px">Die Rechnung geht an die ganze Gruppe. Wer dabei war, tippt seine Positionen an – wer nicht dabei war, muss nichts tun.</div>
-  <div class="stack" style="margin-top:10px"><button class="btn dark" data-act="send">Rechnung an die Gruppe senden</button></div>`}
+  <div class="stack" style="margin-top:10px"><button class="btn dark" data-act="send">${mineCents(d)?"Rechnung an die Gruppe senden":"Ganze Rechnung an die Gruppe senden"}</button>${mineCents(d)?`<button class="btn" data-act="sendall">Ich hatte nichts – alles an die Gruppe</button>`:""}</div>`}
 function pageNew(){if(!draft)draft=newDraft("review");const d=draft,me=S.me.id;
   if(d.stage==="mine")return pageMine();
   if(d.stage==="scan")return`<a class="back" href="#/" data-act="cancelnew">${IC.back} Abbrechen</a><div class="eyebrow">Neue Rechnung</div><h1 style="margin:4px 0 16px">Wird gelesen …</h1>${d.image?`<img class="preview" src="${d.image}" alt="Beleg">`:""}<div class="spin"></div><p class="center muted" style="font-size:13.5px">Die KI liest deine Rechnung. Das dauert ein paar Sekunden.</p>`;
@@ -842,12 +843,13 @@ const ACT={
   mtog(el){const it=draft.parsed[+el.dataset.i];it.mine=it.mine?0:1;render()},
   mstep(el){const it=draft.parsed[+el.dataset.i];it.mine=Math.max(0,Math.min(Number(it.qty),+el.dataset.v));render()},
   stepback(el,e){e.preventDefault();draft.stage="review";render();window.scrollTo(0,0)},
-  async send(el){const d=draft,items=d.parsed;
+  sendall(el){if(!confirm("Ohne eigene Positionen senden? Dann wird die ganze Rechnung von den anderen eingefordert."))return;draft.parsed.forEach(it=>it.mine=0);render();const b=document.querySelector('[data-act="send"]');if(b)ACT.send(b)},
+  async send(el){const d=draft,items=d.parsed,none=!mineCents(d);
     d.members=new Set(activeMembers().map(p=>p.id).filter(id=>id!==S.me.id));
     el.disabled=true;el.textContent="Wird gesendet …";
     try{const id=await API.createBill({merchant:d.merchant.trim(),date:d.date||null,total:num(d.total),items,members:[...d.members],image:d.image||""});
       const b={merchant:d.merchant.trim()},sum=items.reduce((s,i)=>s+cents(i.amount),0);draft=null;location.hash="#/r/"+id;
-      setTimeout(()=>sheet(`<h3>Rechnung ist drinnen</h3><p class="muted" style="font-size:13.5px;margin-bottom:16px">Deine Positionen sind abgehakt. Die Gruppe sieht jetzt nur noch die offenen Positionen – wer dabei war, tippt seine an. Soll die Gruppe Bescheid bekommen?</p>
+      setTimeout(()=>sheet(`<h3>Rechnung ist drinnen</h3><p class="muted" style="font-size:13.5px;margin-bottom:16px">${none?"Du hattest selbst nichts – die ganze Rechnung ist für die Gruppe offen.":"Deine Positionen sind abgehakt. Die Gruppe sieht jetzt nur noch die offenen Positionen"} – wer dabei war, tippt seine an. Soll die Gruppe Bescheid bekommen?</p>
         <div class="stack"><button class="btn green" data-act="wa" data-v="${esc(`Neue Rechnung in Chaoten Cash: ${b.merchant} (${eur(sum)}). Bitte tippt eure Positionen an:\n${APP_URL}#/r/${id}`)}">${IC.wa} In der WhatsApp-Gruppe melden</button><button class="btn" data-act="closesheet">Nicht nötig</button></div>`),300)}
     catch(e){el.disabled=false;el.textContent="Nochmals senden";throw e}},
   async claim(el){const it=S.items.find(i=>i.id===el.dataset.id);const mine=S.claims.some(c=>c.item_id===it.id&&c.user_id===S.me.id);await API.setClaim(it.id,mine?0:1)},
