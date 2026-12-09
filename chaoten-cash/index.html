@@ -137,8 +137,11 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .paybar .big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .dimrow{opacity:.5}
 .btn.sm.gold{color:#fff}
-.nodabei{display:flex;justify-content:flex-end;margin-top:14px}
-.nodabei .btn{width:auto;padding:12px 18px;border:1.5px solid var(--ink);border-radius:24px;font-size:14px;background:#fff}
+.topbar{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:calc(12px + env(safe-area-inset-top)) 0 8px}
+.topbar .back{padding:0}
+.demo + .wrap .topbar{padding-top:12px}
+.nodabei{flex:none;padding:6px 14px;border:1.5px solid var(--ink);border-radius:14px;background:#fff;font-size:12.5px;font-weight:600;line-height:1.25;text-align:center}
+.nodabei:active{background:var(--gold-bg)}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -551,9 +554,8 @@ function itemRow(b,it,I){const me=S.me.id,cl=claimsOf(S,it.id),C=cents(it.amount
 function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="back" href="#/">${IC.back} Zurück</a><div class="empty">Diese Rechnung gibt es nicht mehr.</div>`;
   const I=info(b),me=S.me.id,cr=P(b.created_by),sel=b.status==="auswahl",zahl=b.status==="zahlung",paid=b.status==="bezahlt";
   const doneN=I.part.filter(u=>I.mem.find(m=>m.user_id===u)?.done).length,assignedN=I.its.length-I.open.length;
-  let h=`<a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>
+  let h=`<div class="topbar"><a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>${sel&&I.isMember&&!I.myDone&&!I.mine&&!I.isCreator?`<button class="nodabei" data-act="done" data-id="${b.id}" data-v="1">Ich war<br>nicht dabei</button>`:""}</div>
   <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>
-  ${sel&&I.isMember&&!I.myDone&&!I.mine&&!I.isCreator?`<div class="nodabei"><button class="btn" data-act="done" data-id="${b.id}" data-v="1">Ich war nicht dabei</button></div>`:""}
   <div class="meta"><div>${pill(b)}</div><div class="tot">${b.has_image?`<span class="thumb" data-act="img" data-id="${b.id}" title="Beleg ansehen"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><i>${IC.img}</i></span>`:""}<div class="total">${eur(I.sum)}</div></div></div>
   ${b.total!=null&&cents(b.total)!==I.sum?`<div class="sub" style="text-align:right">laut Beleg ${eur(cents(b.total))}</div>`:""}</div>`;
   // Status
