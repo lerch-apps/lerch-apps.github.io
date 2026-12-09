@@ -639,7 +639,7 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
     if(mineL.length&&!I.isCreator)h+=`<h2>Meine Positionen <small>${eur(I.mine)}</small></h2><div class="items">${mineL.map(it=>itemRow(b,it,I)).join("")}</div>`;
     if(takenL.length||auto.length)h+=`<div class="takenhead" data-act="taken"><span>Bereits vergeben (${takenL.length+auto.length})</span><span class="linkbtn">${SHOW_TAKEN?"ausblenden":"anzeigen"}</span></div>${SHOW_TAKEN?`<div class="items dimlist">${[...takenL,...auto].map(it=>itemRow(b,it,I)).join("")}</div>`:""}`}
   else h+=`<h2>Positionen <small>${I.mine?"deine sind markiert":""}</small></h2><div class="items">${I.its.map(it=>itemRow(b,it,I)).join("")||'<div class="empty">Keine Positionen</div>'}</div>`;
-  if(sel&&I.isCreator&&I.open.length)h+=REM.size?`<div class="rembar"><span><b>${[...REM.values()].reduce((a,v)=>a+v,0)}</b> ausgewählt</span><button class="btn sm" data-act="remclear">Aufheben</button><button class="btn sm green" data-act="remsheet" data-id="${b.id}">${IC.wa} Erinnern</button></div>`:`<p class="hint">Tippe offene Positionen an, um jemanden per WhatsApp daran zu erinnern.</p>`;
+  if(sel&&I.isCreator&&I.open.length)h+=REM.size?`<div class="rembar"><span><b>${[...REM.values()].reduce((a,v)=>a+v,0)}</b> ausgewählt</span><button class="btn sm" data-act="remclear">Aufheben</button><button class="btn sm" data-act="cashsheet" data-id="${b.id}">Bar kassiert</button><button class="btn sm green" data-act="remsheet" data-id="${b.id}">${IC.wa} Erinnern</button></div>`:`<p class="hint">Tippe offene Positionen an, um jemanden per WhatsApp zu erinnern oder Barzahlung einzutragen.</p>`;
   // Aktionen
   const acts=[];
   if(I.canManage&&!paid)acts.push(`<button class="btn" data-act="remind" data-id="${b.id}">${IC.wa} Gruppe per WhatsApp erinnern</button>`);
@@ -785,6 +785,14 @@ const ACT={
   editphone(){sheet(`<h3>Handynummer</h3><p class="muted" style="font-size:13px">Damit dich die anderen per WhatsApp an offene Positionen erinnern können.</p><label class="field" style="margin-top:12px"><span>Handynummer</span><input class="inp" id="ephone" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(S.me.phone?"+"+S.me.phone:"")}"></label><button class="btn dark" data-act="savephone">Speichern</button>`)},
   async savephone(){const ph=normPhone($("#ephone").value);if(ph&&ph.length<9)return toast("Bitte die Nummer prüfen.");await API.setPhone(ph);closeSheet();toast("Handynummer gespeichert")},
   rsel(el){const id=el.dataset.id;REM.has(id)?REM.delete(id):REM.set(id,1);render()},
+  cashsheet(el){const b=S.bills.find(x=>x.id===el.dataset.id);const L=activeMembers().filter(p=>p.id!==b.created_by&&!settled(S,b.id,p.id));
+    const est=u=>{let c=shares(S,b.id)[u]||0;for(const[id,n]of REM){const it=S.items.find(i=>i.id===id);if(!it)continue;const C=cents(it.amount);c+=isUnit(it)?Math.round(C*n/Number(it.qty)):Math.round(C/(claimsOf(S,id).length+1))}return c};
+    sheet(`<h3>Wer zahlt bar?</h3><p class="muted" style="font-size:13px;margin-bottom:6px">${[...REM].map(([id,n])=>{const it=S.items.find(i=>i.id===id);return it?esc((isUnit(it)?fq(n)+"× ":"")+it.name):""}).join(", ")}</p>
+    <div class="mlist" style="margin-top:10px">${L.map(p=>`<div class="mrow" data-act="cashto" data-id="${b.id}" data-u="${p.id}" data-c="${est(p.id)}" style="cursor:pointer"><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}</div>${shares(S,b.id)[p.id]?`<div class="sub">hat schon ausgewählt: ${eur(shares(S,b.id)[p.id])}</div>`:""}</div><div class="amt">${eur(est(p.id))}</div></div>`).join("")}</div>
+    <button class="btn" style="margin-top:14px" data-act="closesheet">Abbrechen</button>`)},
+  async cashto(el){const bid=el.dataset.id,u=el.dataset.u;if(!confirm(`${first(u)} zahlt ${eur(+el.dataset.c)} bar – kassiert?`))return;
+    for(const[id,n]of [...REM]){const it=S.items.find(i=>i.id===id);if(!it)continue;const have=Number(claimsOf(S,id).find(c=>c.user_id===u)?.units||0);await API.setClaim(id,isUnit(it)?have+n:1,u)}
+    const c=shares(S,bid)[u]||0;await API.confirm(bid,u,true,"bar",c);REM.clear();closeSheet();render();toast(`${first(u)}: ${eur(c)} bar kassiert ✓`)},
   rstep(el){const v=Math.max(0,+el.dataset.v);v?REM.set(el.dataset.id,v):REM.delete(el.dataset.id);render()},
   async ustep(el){await API.setClaim(el.dataset.id,Math.max(0,+el.dataset.v))},
   remclear(){REM.clear();render()},
