@@ -154,6 +154,7 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .hrow .amt{margin-left:auto;font-size:15px}.hrow .amt.red{color:var(--red)}.hrow .amt.green{color:var(--green)}
 .hrow .chev{color:var(--gold);font-size:19px;margin-left:2px}
 .hnone{padding:13px 16px;border-top:1px solid var(--line2);font-size:13px;color:var(--muted)}
+.tipbtn{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--gold);border:1px solid var(--gold-l);border-radius:12px;padding:3px 9px;background:#fff}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -179,7 +180,7 @@ select.inp{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .ibanbox code{flex:1;font:500 14px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.02em;word-break:break-all}
 .copy{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--gold);border:1px solid var(--gold-l);background:#fff;border-radius:10px;padding:7px 10px;flex:none}
 .ed{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
-.ed .l2{display:grid;grid-template-columns:64px 1fr auto auto;gap:6px;margin-top:6px;align-items:center}
+.ed .l2{display:grid;grid-template-columns:64px 1fr auto;gap:6px;margin-top:6px;align-items:center}
 .ed .inp{padding:10px 11px;font-size:15px;border-radius:10px}
 .ed .tog{font-size:11.5px;border:1px solid var(--line);border-radius:10px;padding:9px 8px;color:var(--muted);white-space:nowrap}
 .ed .tog.on{border-color:var(--gold);color:var(--gold);background:var(--gold-bg)}
@@ -332,19 +333,19 @@ function demoSeed(){
       (cl||[]).forEach(c=>{const [u,n]=Array.isArray(c)?c:[c,1];D.claims.push({item_id:iid,bill_id:id,user_id:u,units:n})})})}
   bill("b1","u4","Pizzeria Riva",2,"auswahl",[["u1",false],["u2",false],["u3",true],["u4",true],["u5",true]],[
     ["Pizza Diavola",1,12.90,["u4"]],["Pizza Margherita",1,10.50,["u3"]],["Spaghetti Carbonara",1,13.90,[]],["Insalata mista",1,8.90,["u2"]],
-    ["Tiramisu",1,6.90,["u3","u5"]],["Spritzer weiß",6,21.00,[["u4",2],["u3",1],["u5",2]]],["Mineral 0,5",2,8.40,[]],["Trinkgeld",1,6.00,[],"anteilig"]]);
+    ["Tiramisu",1,6.90,["u3","u5"]],["Spritzer weiß",6,21.00,[["u4",2],["u3",1],["u5",2]]],["Mineral 0,5",2,8.40,[]]]);
   bill("b2","u1","Heuriger Wieninger",10,"zahlung",[["u1",true],["u6",true],["u7",true],["u5",true]],[
     ["Brettljause groß",1,24.80,["u1","u6","u7","u5"]],["Schweinsbraten",1,16.90,["u6"]],["Gebackene Champignons",1,13.50,["u7"]],
     ["Grüner Veltliner 1/4",6,21.00,[["u1",2],["u6",2],["u5",2]]],["Almdudler",2,7.60,[["u7",2]]],["Apfelstrudel",1,5.90,["u5"]],["Kaiserschmarrn",1,11.40,["u1"]]]);
   bill("b3","u6","Hochwurzenhütte",30,"bezahlt",[["u1",true],["u2",true],["u6",true]],[
-    ["Kaiserschmarrn",1,13.90,["u1"]],["Germknödel",1,9.80,["u2"]],["Frittatensuppe",1,5.90,["u6"]],["Jagatee",3,19.50,[["u1",1],["u2",1],["u6",1]]],["Trinkgeld",1,4.00,[],"anteilig"]]);
+    ["Kaiserschmarrn",1,13.90,["u1"]],["Germknödel",1,9.80,["u2"]],["Frittatensuppe",1,5.90,["u6"]],["Jagatee",3,19.50,[["u1",1],["u2",1],["u6",1]]]]);
   const all=ppl.map(x=>x[0]),mem=done=>all.map(u=>[u,done.includes(u)]);
   bill("b4","u2","Schutzhütte Planai",1,"auswahl",mem(["u2","u7"]),[
     ["Germknödel",1,11.90,["u2"]],["Kaiserschmarrn",1,13.50,[]],["Frittatensuppe",1,5.90,["u7"]],["Brettljause",1,16.80,[]],
-    ["Radler 0,5",4,19.60,[["u2",1],["u7",1]]],["Jagatee",3,17.40,[]],["Apfelstrudel",2,11.00,[]],["Trinkgeld",1,6.00,[],"anteilig"]]);
+    ["Radler 0,5",4,19.60,[["u2",1],["u7",1]]],["Jagatee",3,17.40,[]],["Apfelstrudel",2,11.00,[]]]);
   bill("b5","u1","Gasthof Stern",3,"auswahl",mem(["u1","u6"]),[
     ["Wiener Schnitzel",1,19.90,["u1"]],["Zwiebelrostbraten",1,24.50,["u6"]],["Backhendlsalat",1,15.80,[]],["Kasnocken",1,14.20,[]],
-    ["Gemischter Salat",2,9.80,[]],["Zipfer Märzen 0,5",6,29.40,[["u1",2],["u6",2]]],["Grüner Veltliner 1/8",4,14.00,[]],["Espresso",3,9.60,[]],["Trinkgeld",1,10.00,[],"anteilig"]]);
+    ["Gemischter Salat",2,9.80,[]],["Zipfer Märzen 0,5",6,29.40,[["u1",2],["u6",2]]],["Grüner Veltliner 1/8",4,14.00,[]],["Espresso",3,9.60,[]]]);
   bill("b6","u6","Café Landtmann",5,"zahlung",mem(["u1","u6","u3"]),[
     ["Melange",2,11.80,[["u1",1],["u6",1]]],["Sachertorte",1,7.90,["u1"]],["Apfelstrudel",1,6.90,["u6"]],["Einspänner",1,6.20,["u3"]],["Topfenstrudel",1,6.90,["u3"]]]);
   const sh2=shares(D,"b2"),sh3=shares(D,"b3"),pay=(b,d,cr,c,m,s)=>D.payments.push({id:uid(),bill_id:b,debtor:d,creditor:cr,amount:c/100,method:m,status:s});
@@ -359,7 +360,7 @@ function fakeReceipt(D,bid){const b=D.bills.find(x=>x.id===bid),its=D.items.filt
   x.fillRect(28,y,W-56,1);y+=36;t("Summe in €",y,"left","bold 19px");t((its.reduce((s,i)=>s+cents(i.amount),0)/100).toFixed(2).replace(".",","),y,"right","bold 19px");
   y+=50;t("– Demo-Beleg –",y,"center","13px");return c.toDataURL("image/jpeg",.85)}
 function DemoAPI(){
-  const K="chaotencash_demo_v4";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
+  const K="chaotencash_demo_v5";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
   let meId=localStorage.getItem(K+"_me")||"";
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const pub=()=>{save();S={...D,me:D.profiles.find(p=>p.id===meId&&p.active)||null};onData()};
@@ -658,11 +659,12 @@ function qrSheet(bid,u,c){const b=S.bills.find(x=>x.id===bid),cr=P(b.created_by)
 function newDraft(stage,image){return{stage,image:image||null,merchant:"",date:todayISO(),total:"",items:[],members:new Set(),parsed:[],scanned:false}}
 const stepHead=(n,t)=>`<a class="back" href="#/" data-act="${n===1?"cancelnew":"stepback"}">${IC.back} ${n===1?"Abbrechen":"Zurück"}</a><div class="eyebrow">Neue Rechnung · Schritt ${n} von 2</div><div class="steprow">${[1,2].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div><h1 style="margin:4px 0 14px">${t}</h1>`;
 function mineCents(d){return d.parsed.reduce((s,it)=>s+(it.mine?Math.round(cents(it.amount)*(isUnit(it)?it.mine/Number(it.qty):1)):0),0)}
-function pageMine(){const d=draft,L=d.parsed.map((it,i)=>[it,i]).filter(([it])=>it.kind!=="anteilig");
+function pageMine(){const d=draft,L=d.parsed.map((it,i)=>[it,i]);
   return`${stepHead(2,"Was hattest du?")}<p class="muted" style="font-size:13.5px;margin-bottom:14px">Du hast die Rechnung bezahlt. Tippe deine eigenen Positionen an – sie werden abgehakt, und die anderen sehen nur noch, was offen ist.</p>
   <div class="items">${L.map(([it,i])=>{const m=it.mine||0;if(isUnit(it))return`<div class="item ${m?"me":""}"><span class="chk ${m?"on":""}">${m?fq(m):""}</span><div class="iname"><span class="q">${fq(it.qty)}×</span> ${esc(it.name)}<div class="who">je ${eur(Math.round(cents(it.amount)/Number(it.qty)))} · ${m?`du ${fq(m)}, ${fq(Number(it.qty)-m)} für die anderen`:"wie viele waren deine?"}</div></div><div class="ctl mini"><button data-act="mstep" data-i="${i}" data-v="${m-1}" ${m<=0?"disabled":""}>−</button><button data-act="mstep" data-i="${i}" data-v="${m+1}" ${m>=Number(it.qty)?"disabled":""}>+</button></div></div>`;
-    return`<div class="item ${m?"me":""}" data-act="mtog" data-i="${i}"><span class="chk ${m?"on tick":""}"></span><div class="iname">${Number(it.qty)!==1?`<span class="q">${fq(it.qty)}×</span> `:""}${esc(it.name)}</div><div class="iamt">${eur(cents(it.amount))}</div></div>`}).join("")}</div>
-  <p class="hint">Geteilt, z. B. eine Vorspeise für zwei? Trotzdem antippen – wer mitgegessen hat, tippt sie später ebenfalls an, dann wird sie automatisch aufgeteilt.${d.parsed.some(i=>i.kind==="anteilig")?" Trinkgeld u. Ä. wird am Ende automatisch anteilig verteilt.":""}</p>
+    if(it.kind==="anteilig")return`<div class="item ro"><span class="chk auto">%</span><div class="iname">${esc(it.name)}<div class="who">wird anteilig auf alle aufgeteilt · <span class="linkbtn" data-act="tipsplit" data-i="${i}">doch nicht</span></div></div><div class="iamt">${eur(cents(it.amount))}</div></div>`;
+    return`<div class="item ${m?"me":""}" data-act="mtog" data-i="${i}"><span class="chk ${m?"on tick":""}"></span><div class="iname">${Number(it.qty)!==1?`<span class="q">${fq(it.qty)}×</span> `:""}${esc(it.name)}${it.tip?`<div class="who"><span class="tipbtn" data-act="tipsplit" data-i="${i}">Auf alle aufteilen</span></div>`:""}</div><div class="iamt">${eur(cents(it.amount))}</div></div>`}).join("")}</div>
+  <p class="hint">Geteilt, z. B. eine Vorspeise für zwei? Trotzdem antippen – wer mitgegessen hat, tippt sie später ebenfalls an, dann wird sie automatisch aufgeteilt.</p>
   <div class="sumchk"><span>Dein Anteil</span><b>${eur(mineCents(d))}</b></div>
   <div class="note" style="margin-top:14px">Die Rechnung geht an die ganze Gruppe. Wer dabei war, tippt seine Positionen an – wer nicht dabei war, muss nichts tun.</div>
   <div class="stack" style="margin-top:10px"><button class="btn dark" data-act="send">Rechnung an die Gruppe senden</button></div>`}
@@ -678,11 +680,11 @@ function pageNew(){if(!draft)draft=newDraft("review");const d=draft,me=S.me.id;
   <h2>Positionen <small>${d.items.length}</small></h2><div class="row muted" style="font-size:11.5px;margin:-4px 2px 6px;justify-content:flex-start;gap:0"><span style="width:76px">Stück</span><span>Betrag gesamt (€)</span></div>
   ${d.items.map((it,i)=>`<div class="ed"><input class="inp" data-i="${i}" data-f="name" value="${esc(it.name)}" placeholder="Bezeichnung">
     <div class="l2"><input class="inp" inputmode="numeric" data-i="${i}" data-f="qty" value="${esc(it.qty)}" title="Stück"><input class="inp" inputmode="decimal" data-i="${i}" data-f="amount" value="${esc(it.amount)}" placeholder="Betrag €">
-    <button class="tog ${it.kind==="anteilig"?"on":""}" data-act="tog" data-i="${i}" title="Auf alle anteilig aufteilen (z. B. Trinkgeld)">anteilig</button><button class="del" data-act="delrow" data-i="${i}" aria-label="Löschen">✕</button></div></div>`).join("")}
+<button class="del" data-act="delrow" data-i="${i}" aria-label="Löschen">✕</button></div></div>`).join("")}
   <button class="btn" data-act="addrow">+ Position hinzufügen</button>
   <div class="sumchk"><span>Summe der Positionen</span><b>${eur(sumC)}</b></div>
   <div id="diffbox">${diffHtml()}</div>
-  <p class="hint" style="margin-top:4px">Stück: Bei z. B. „8 Bier“ wählt jeder, wie viele davon seine waren. „anteilig“: wird automatisch im Verhältnis auf alle aufgeteilt, z. B. Trinkgeld.</p>
+  <p class="hint" style="margin-top:4px">Stück: Bei z. B. „8 Bier“ wählt jeder, wie viele davon seine waren.</p>
   <div class="stack" style="margin-top:22px"><button class="btn dark" data-act="next1">Weiter: Deine Positionen</button></div>`}
 function diffHtml(){const d=draft,sumC=d.items.reduce((s,i)=>s+cents(num(i.amount)||0),0),totC=num(d.total)!=null?cents(num(d.total)):null,diff=totC!=null?totC-sumC:0;
   return totC!=null&&diff!==0?`<div class="note red">Differenz zum Beleg: ${eur(diff)}. <span class="linkbtn" data-act="adddiff" style="color:var(--red)">Als eigene Position übernehmen</span></div>`:totC!=null&&d.items.length?'<div class="note green">Passt genau zur Summe laut Beleg.</div>':""}
@@ -700,7 +702,7 @@ async function compress(file,max=1800,q=.82){const im=await loadImage(file),s=Ma
 async function startScan(file){let img;try{img=await compress(file)}catch(e){return toast(e.message)}
   draft=newDraft("scan",img);if(location.hash!=="#/neu")location.hash="#/neu";else render();
   try{const r=await API.scan(img);if(!draft||draft.image!==img)return;
-    Object.assign(draft,{stage:"review",scanned:true,merchant:r.merchant||"",date:r.date||todayISO(),total:r.total!=null?dec(r.total):"",items:(r.items||[]).map(i=>({name:i.name||"",qty:String(i.qty||1),amount:dec(i.amount),kind:i.kind==="anteilig"||i.kind==="trinkgeld"?"anteilig":"normal"}))})}
+    Object.assign(draft,{stage:"review",scanned:true,merchant:r.merchant||"",date:r.date||todayISO(),total:r.total!=null?dec(r.total):"",items:(r.items||[]).map(i=>({name:i.name||"",qty:String(i.qty||1),amount:dec(i.amount),kind:"normal",tip:i.kind==="anteilig"||i.kind==="trinkgeld"||/trinkgeld|service/i.test(i.name||"")}))})}
   catch(e){if(!draft)return;draft.stage="review";draft.scanned=false;toast(e.message+" Bitte Positionen selbst eintragen.");if(!draft.items.length)draft.items.push({name:"",qty:"1",amount:"",kind:"normal"})}
   render()}
 
@@ -759,16 +761,17 @@ const ACT={
   cancelnew(el,e){e.preventDefault();if(draft&&draft.items.length&&draft.stage==="review"&&!confirm("Rechnung verwerfen?"))return;draft=null;location.hash="#/"},
   addrow(){readDraftInputs();draft.items.push({name:"",qty:"1",amount:"",kind:"normal"});render()},
   delrow(el){readDraftInputs();draft.items.splice(+el.dataset.i,1);render()},
-  tog(el){readDraftInputs();const it=draft.items[+el.dataset.i];it.kind=it.kind==="anteilig"?"normal":"anteilig";render()},
-  adddiff(){readDraftInputs();const sumC=draft.items.reduce((s,i)=>s+cents(num(i.amount)||0),0),diff=cents(num(draft.total))-sumC;draft.items.push({name:diff>0?"Trinkgeld / Differenz":"Rabatt / Differenz",qty:"1",amount:dec(diff/100),kind:"anteilig"});render()},
+  adddiff(){readDraftInputs();const sumC=draft.items.reduce((s,i)=>s+cents(num(i.amount)||0),0),diff=cents(num(draft.total))-sumC;draft.items.push({name:diff>0?"Trinkgeld / Differenz":"Rabatt / Differenz",qty:"1",amount:dec(diff/100),kind:"normal",tip:diff>0});render()},
   mem(el){const s=draft.members;s.has(el.dataset.id)?s.delete(el.dataset.id):s.add(el.dataset.id);render()},
   next1(){readDraftInputs();const d=draft;const items=[],old=d.parsed||[];
     for(const it of d.items){if(!it.name.trim()&&!String(it.amount).trim())continue;const a=num(it.amount),q=num(it.qty)||1;
       if(a==null)return toast(`Bitte den Betrag bei „${it.name||"Position"}“ prüfen.`);if(q<=0)return toast("Die Stückzahl muss größer als 0 sein.");
       const name=it.name.trim()||"Position",prev=old.find(o=>o.name===name&&Number(o.qty)===q);
-      items.push({name,qty:q,amount:Math.round(a*100)/100,kind:it.kind,mine:prev&&it.kind!=="anteilig"?Math.min(prev.mine||0,isUnit({qty:q})?q:1):0})}
+      const tip=!!it.tip||/trinkgeld/i.test(name);
+      items.push({name,qty:q,amount:Math.round(a*100)/100,kind:prev?prev.kind:"normal",tip,mine:prev?(prev.kind==="anteilig"?0:Math.min(prev.mine||0,isUnit({qty:q})?q:1)):(tip?1:0)})}
     if(!items.length)return toast("Bitte mindestens eine Position eintragen.");if(!d.merchant.trim())return toast("Bitte das Lokal bzw. Geschäft eintragen.");
     d.parsed=items;d.stage="mine";render();window.scrollTo(0,0)},
+  tipsplit(el){const it=draft.parsed[+el.dataset.i];it.kind=it.kind==="anteilig"?"normal":"anteilig";it.mine=it.kind==="anteilig"?0:1;render()},
   mtog(el){const it=draft.parsed[+el.dataset.i];it.mine=it.mine?0:1;render()},
   mstep(el){const it=draft.parsed[+el.dataset.i];it.mine=Math.max(0,Math.min(Number(it.qty),+el.dataset.v));render()},
   stepback(el,e){e.preventDefault();draft.stage="review";render();window.scrollTo(0,0)},
