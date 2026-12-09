@@ -319,6 +319,15 @@ function demoSeed(){
     ["Grüner Veltliner 1/4",6,21.00,[["u1",2],["u6",2],["u5",2]]],["Almdudler",2,7.60,[["u7",2]]],["Apfelstrudel",1,5.90,["u5"]],["Kaiserschmarrn",1,11.40,["u1"]]]);
   bill("b3","u6","Hochwurzenhütte",30,"bezahlt",[["u1",true],["u2",true],["u6",true]],[
     ["Kaiserschmarrn",1,13.90,["u1"]],["Germknödel",1,9.80,["u2"]],["Frittatensuppe",1,5.90,["u6"]],["Jagatee",3,19.50,[["u1",1],["u2",1],["u6",1]]],["Trinkgeld",1,4.00,[],"anteilig"]]);
+  const all=ppl.map(x=>x[0]),mem=done=>all.map(u=>[u,done.includes(u)]);
+  bill("b4","u2","Schutzhütte Planai",1,"auswahl",mem(["u2","u7"]),[
+    ["Germknödel",1,11.90,["u2"]],["Kaiserschmarrn",1,13.50,[]],["Frittatensuppe",1,5.90,["u7"]],["Brettljause",1,16.80,[]],
+    ["Radler 0,5",4,19.60,[["u2",1],["u7",1]]],["Jagatee",3,17.40,[]],["Apfelstrudel",2,11.00,[]],["Trinkgeld",1,6.00,[],"anteilig"]]);
+  bill("b5","u1","Gasthof Stern",3,"auswahl",mem(["u1","u6"]),[
+    ["Wiener Schnitzel",1,19.90,["u1"]],["Zwiebelrostbraten",1,24.50,["u6"]],["Backhendlsalat",1,15.80,[]],["Kasnocken",1,14.20,[]],
+    ["Gemischter Salat",2,9.80,[]],["Zipfer Märzen 0,5",6,29.40,[["u1",2],["u6",2]]],["Grüner Veltliner 1/8",4,14.00,[]],["Espresso",3,9.60,[]],["Trinkgeld",1,10.00,[],"anteilig"]]);
+  bill("b6","u6","Café Landtmann",5,"zahlung",mem(["u1","u6","u3"]),[
+    ["Melange",2,11.80,[["u1",1],["u6",1]]],["Sachertorte",1,7.90,["u1"]],["Apfelstrudel",1,6.90,["u6"]],["Einspänner",1,6.20,["u3"]],["Topfenstrudel",1,6.90,["u3"]]]);
   const sh2=shares(D,"b2"),sh3=shares(D,"b3"),pay=(b,d,cr,c,m,s)=>D.payments.push({id:uid(),bill_id:b,debtor:d,creditor:cr,amount:c/100,method:m,status:s});
   pay("b2","u6","u1",sh2.u6,"bank","bestaetigt");pay("b2","u5","u1",sh2.u5,"bar","gemeldet");
   pay("b3","u1","u6",sh3.u1,"bank","bestaetigt");pay("b3","u2","u6",sh3.u2,"bar","bestaetigt");
@@ -331,7 +340,7 @@ function fakeReceipt(D,bid){const b=D.bills.find(x=>x.id===bid),its=D.items.filt
   x.fillRect(28,y,W-56,1);y+=36;t("Summe in €",y,"left","bold 19px");t((its.reduce((s,i)=>s+cents(i.amount),0)/100).toFixed(2).replace(".",","),y,"right","bold 19px");
   y+=50;t("– Demo-Beleg –",y,"center","13px");return c.toDataURL("image/jpeg",.85)}
 function DemoAPI(){
-  const K="chaotencash_demo_v2";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
+  const K="chaotencash_demo_v3";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
   let meId=localStorage.getItem(K+"_me")||"";
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const pub=()=>{save();S={...D,me:D.profiles.find(p=>p.id===meId&&p.active)||null};onData()};
@@ -372,7 +381,7 @@ function DemoAPI(){
       if(!ok)D.payments=D.payments.filter(x=>x!==p);else{if(!p){p={id:uid(),bill_id:bid,debtor,creditor:b.created_by,amount:c/100,method:method||"bar"};D.payments.push(p)}p.status="bestaetigt";p.amount=c/100;p.method=method||p.method;const mm=D.members.find(m=>m.bill_id===bid&&m.user_id===debtor);if(mm)mm.done=true}
       advance(D,bid);pub()},
     async deleteBill(bid){D.bills=D.bills.filter(b=>b.id!==bid);D.items=D.items.filter(i=>i.bill_id!==bid);D.members=D.members.filter(i=>i.bill_id!==bid);D.claims=D.claims.filter(i=>i.bill_id!==bid);D.payments=D.payments.filter(i=>i.bill_id!==bid);localStorage.removeItem(K+"_img_"+bid);pub()},
-    async image(bid){return localStorage.getItem(K+"_img_"+bid)||(["b1","b2","b3"].includes(bid)?fakeReceipt(D,bid):null)},
+    async image(bid){return localStorage.getItem(K+"_img_"+bid)||(/^b\d$/.test(bid)?fakeReceipt(D,bid):null)},
     async addMember(f,l){admin();const id=uid();D.profiles.push({id,first_name:f,last_name:l,is_admin:false,active:true,must_setup:true,iban:null});pub();return{id,code:code()}},
     async renameMember(id,f,l){admin();Object.assign(D.profiles.find(p=>p.id===id),{first_name:f,last_name:l});pub()},
     async resetCode(id){admin();D.profiles.find(p=>p.id===id).must_setup=true;pub();return code()},
