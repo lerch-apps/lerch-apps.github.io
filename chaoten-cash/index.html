@@ -269,6 +269,8 @@ nav.bot .bd{position:absolute;top:5px;right:calc(50% - 22px);background:var(--re
 .docs .db a{color:var(--gold);word-break:break-all}.docs .db code{font-size:12px;background:#f1ede4;padding:1px 5px;border-radius:4px;word-break:break-all}
 .copy.off{opacity:.38}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:40;pointer-events:none}
+.top{display:grid;grid-template-columns:36px 1fr 36px;align-items:center}.top .logo{text-align:center}
+.top .dol{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:600;color:var(--gold);letter-spacing:.02em;line-height:1}
 </style>
 </head>
 <body>
@@ -504,7 +506,7 @@ function LiveAPI(){
 /* ---------- Darstellung ---------- */
 function route(){const h=(location.hash||"#/").slice(2).split("/");return{page:h[0]||"",arg:h[1]||""}}
 function onData(){READY=true;const r=route();if(r.page==="neu"&&draft&&draft.stage!=="pick")return;render()}
-function header(){return`<header class="top"><div class="logo">Chaoten <b>Cash</b></div><a class="avatar" href="#/profil" aria-label="Profil">${esc(ini(S.me.id))}</a></header>`}
+function header(){return`<header class="top"><span class="dol" aria-hidden="true">$$</span><div class="logo">Chaoten <b>Cash</b></div><a class="avatar" href="#/profil" aria-label="Profil">${esc(ini(S.me.id))}</a></header>`}
 function nav(page){const H=homeLists(),T=H.dran.filter(e=>e.owe).length+H.get.reduce((a,e)=>a+(e.conf||0),0);
   const L=[["","Start",IC.home],["rechnungen","Offen",IC.list],["archiv","Archiv",IC.arch],["gruppe","Gruppe",IC.users]];
   const n=$("#nav");n.hidden=false;n.innerHTML=`<div class="in">${L.map(([p,l,i])=>`<a href="#/${p}" class="${page===p?"on":""}">${i}<span>${l}</span>${p===""&&T?`<span class="bd">${T}</span>`:""}</a>`).join("")}</div>`}
