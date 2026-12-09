@@ -262,6 +262,12 @@ nav.bot .bd{position:absolute;top:5px;right:calc(50% - 22px);background:var(--re
 .steps{counter-reset:s;list-style:none;font-size:13.5px;color:var(--ink2)}
 .steps li{counter-increment:s;padding-left:28px;position:relative;margin-bottom:7px;line-height:1.45}
 .steps li::before{content:counter(s);position:absolute;left:0;top:0;width:19px;height:19px;border-radius:50%;border:1px solid var(--gold-l);color:var(--gold);font-size:11px;display:grid;place-items:center;font-weight:600}
+.docs details{border-top:1px solid var(--line);padding:2px 0}.docs details:last-child{border-bottom:1px solid var(--line)}
+.docs summary{list-style:none;cursor:pointer;padding:14px 0;font-family:"Cormorant Garamond",serif;font-size:21px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.docs summary::-webkit-details-marker{display:none}.docs summary:after{content:"+";color:var(--gold);font-family:Inter,sans-serif;font-weight:300;font-size:20px}.docs details[open] summary:after{content:"–"}
+.docs .db{font-size:13.5px;line-height:1.55;padding:0 0 16px;color:var(--ink)}.docs .db p{margin:0 0 8px}.docs .db ul{margin:0 0 8px;padding-left:18px}.docs .db li{margin:2px 0}
+.docs .db a{color:var(--gold);word-break:break-all}.docs .db code{font-size:12px;background:#f1ede4;padding:1px 5px;border-radius:4px;word-break:break-all}
+.copy.off{opacity:.38}
 </style>
 </head>
 <body>
@@ -434,6 +440,7 @@ function DemoAPI(){
       if(!ok)D.payments=D.payments.filter(x=>x!==p);else{if(!p){p={id:uid(),bill_id:bid,debtor,creditor:b.created_by,amount:c/100,method:method||"bar"};D.payments.push(p)}p.status="bestaetigt";p.amount=c/100;p.method=method||p.method;const mm=D.members.find(m=>m.bill_id===bid&&m.user_id===debtor);if(mm)mm.done=true}
       advance(D,bid);pub()},
     async deleteBill(bid){D.bills=D.bills.filter(b=>b.id!==bid);D.items=D.items.filter(i=>i.bill_id!==bid);D.members=D.members.filter(i=>i.bill_id!==bid);D.claims=D.claims.filter(i=>i.bill_id!==bid);D.payments=D.payments.filter(i=>i.bill_id!==bid);localStorage.removeItem(K+"_img_"+bid);pub()},
+    async docs(){admin();return[{title:"Demo",body:"Die Dokumentation mit allen Zugängen ist nur in der echten App sichtbar (sie liegt geschützt in der Datenbank, nicht im öffentlichen Code)."}]},
     async image(bid){return localStorage.getItem(K+"_img_"+bid)||(/^b\d$/.test(bid)?fakeReceipt(D,bid):null)},
     async addMember(f,l){admin();const id=uid();D.profiles.push({id,first_name:f,last_name:l,is_admin:false,active:true,must_setup:true,iban:null});pub();return{id,code:code()}},
     async renameMember(id,f,l,ph,em){admin();Object.assign(D.profiles.find(p=>p.id===id),{first_name:f,last_name:l,phone:ph||null,email:em||null});pub()},
@@ -476,6 +483,7 @@ function LiveAPI(){
       if(error){let m="Der KI-Scan hat nicht geklappt.";try{const j=await error.context.json();if(j.error)m=j.error}catch(e){}throw new Error(m)}
       if(data.error)throw new Error(data.error);return data},
     createBill:d=>after(rpc("cc_create_bill",{p:d})),
+    docs:()=>rpc("cc_admin_docs"),
     async setClaim(iid,units,user){const m=S.me.id,u=user||m;const it=S.items.find(i=>i.id===iid);
       S.claims=S.claims.filter(c=>!(c.item_id===iid&&c.user_id===u));if(units>0)S.claims.push({item_id:iid,bill_id:it.bill_id,user_id:u,units:isUnit(it)?units:1});render();
       try{await rpc("cc_set_claim",{p_item:iid,p_units:units,p_user:user||null})}finally{await load()}},
@@ -517,9 +525,10 @@ function render(){const app=$("#app");demoBar();
     case"rechnungen":html=pageOpen();break;
     case"archiv":html=pageList(true);break;
     case"gruppe":html=pageGroup();break;
+    case"dokumente":html=pageDocs();break;
     case"profil":html=pageProfile();break;
     default:html=pageHome()}
-  app.innerHTML=html;if(r.page==="r")loadThumb(r.arg);if(r.page==="neu")$("#nav").hidden=true;else nav(r.page==="r"?"":r.page)}
+  app.innerHTML=html;if(r.page==="r")loadThumb(r.arg);if(r.page==="dokumente")loadDocs();if(r.page==="neu")$("#nav").hidden=true;else nav(r.page==="r"?"":r.page)}
 
 async function loadThumb(bid){const el=$("#thumbimg");if(!el||el.getAttribute("src"))return;try{const src=IMG_CACHE[bid]||await API.image(bid);if(src){IMG_CACHE[bid]=src;const e2=$("#thumbimg");if(e2)e2.src=src}else{const t=el.closest(".thumb");if(t)t.remove()}}catch(e){}}
 async function renderLogin(){const names=await API.loginNames();
@@ -751,8 +760,8 @@ async function startScan(file){let img;try{img=await compress(file)}catch(e){ret
 /* ---------- Gruppe & Profil ---------- */
 function pageGroup(){const A=S.me.is_admin,L=activeMembers();
   return`${header()}<div class="eyebrow">${L.length} Mitglieder</div><h1 style="margin:4px 0 6px">Die Chaoten</h1><p class="muted" style="font-size:13px;margin-bottom:14px">Tippe auf „IBAN“, um sie für die Bank-App zu kopieren.</p>
-  <div class="mlist">${L.map(p=>`<div class="mrow" ${A?`data-act="member" data-id="${p.id}" style="cursor:pointer"`:""}><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}${p.is_admin?'<span class="badge">Admin</span>':""}${p.must_setup?'<span class="badge red">noch nicht angemeldet</span>':""}</div><div class="ib">${p.iban?esc(ibanFmt(p.iban)):"keine IBAN hinterlegt"}</div></div><div class="mbtns">${p.phone&&p.id!==S.me.id?`<button class="copy wab" data-act="wachat" data-p="${esc(p.phone)}" aria-label="WhatsApp">${IC.wa}</button>`:""}${p.iban?`<button class="copy" data-act="copy" data-v="${esc(ibanClean(p.iban))}" data-l="IBAN">${IC.copy} IBAN</button>`:""}</div></div>`).join("")}</div>
-  ${A?`<div class="stack" style="margin-top:16px"><button class="btn dark" data-act="addmember">+ Mitglied hinzufügen</button></div><p class="hint">Als Administrator tippst du auf ein Mitglied, um den Namen zu ändern, einen neuen Startcode zu schicken oder es zu entfernen.</p>`:""}`}
+  <div class="mlist">${L.map(p=>`<div class="mrow" ${A?`data-act="member" data-id="${p.id}" style="cursor:pointer"`:""}><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}${p.is_admin?'<span class="badge">Admin</span>':""}${p.must_setup?'<span class="badge red">noch nicht angemeldet</span>':""}</div><div class="ib">${p.iban?esc(ibanFmt(p.iban)):"keine IBAN hinterlegt"}</div></div><div class="mbtns">${p.phone?`<button class="copy wab" data-act="wachat" data-p="${esc(p.phone)}" aria-label="WhatsApp">${IC.wa}</button>`:`<button class="copy wab off" data-act="nophone" data-n="${esc(p.first_name)}" aria-label="WhatsApp">${IC.wa}</button>`}${p.iban?`<button class="copy" data-act="copy" data-v="${esc(ibanClean(p.iban))}" data-l="IBAN">${IC.copy} IBAN</button>`:`<button class="copy off" data-act="noiban" data-n="${esc(p.first_name)}">${IC.copy} IBAN</button>`}</div></div>`).join("")}</div>
+  ${A?`<div class="stack" style="margin-top:16px"><button class="btn dark" data-act="addmember">+ Mitglied hinzufügen</button><a class="btn" href="#/dokumente">Dokumente</a></div><p class="hint">Als Administrator tippst du auf ein Mitglied, um den Namen zu ändern, einen neuen Startcode zu schicken oder es zu entfernen.</p>`:""}`}
 function pageProfile(){const me=S.me;
   return`${header()}<div class="eyebrow">Mein Profil</div><h1 style="margin:4px 0 16px">${esc(me.first_name)} ${esc(me.last_name)}</h1>
   <div class="field"><span>Meine IBAN</span>${me.iban?`<div class="ibanbox"><code>${esc(ibanFmt(me.iban))}</code><button class="copy" data-act="copy" data-v="${esc(ibanClean(me.iban))}" data-l="IBAN">${IC.copy}</button></div>`:'<div class="note red">Noch keine IBAN hinterlegt.</div>'}</div>
@@ -764,6 +773,15 @@ function pageProfile(){const me=S.me;
   <p class="hint center">Chaoten Cash${DEMO?" · Demo-Modus":""}</p>`}
 
 /* ---------- Sheets ---------- */
+let DOCS=null;
+function docBody(t){const lk=x=>esc(x).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/(https?:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+  return t.split(/\n\s*\n/).map(b=>{let o="",ul=[],tx=[];const fl=()=>{if(tx.length){o+=`<p>${tx.join("<br>")}</p>`;tx=[]}if(ul.length){o+=`<ul>${ul.map(x=>`<li>${x}</li>`).join("")}</ul>`;ul=[]}};
+    b.split("\n").forEach(l=>{if(/^\s*[-•]\s/.test(l)){if(tx.length){o+=`<p>${tx.join("<br>")}</p>`;tx=[]}ul.push(lk(l.replace(/^\s*[-•]\s*/,"")))}else{if(ul.length){o+=`<ul>${ul.map(x=>`<li>${x}</li>`).join("")}</ul>`;ul=[]}tx.push(lk(l))}});fl();return o}).join("")}
+function pageDocs(){if(!S.me.is_admin)return`<a class="back" href="#/gruppe">${IC.back} Gruppe</a><div class="note red">Nur für den Administrator.</div>`;
+  return`<a class="back" href="#/gruppe">${IC.back} Gruppe</a><div class="eyebrow">Nur für dich als Administrator</div><h1 style="margin:4px 0 6px">Dokumente</h1>
+  <p class="muted" style="font-size:13.5px;margin-bottom:14px">Alles zur Technik hinter Chaoten Cash: Adressen, Zugänge und Abläufe. Passwörter und Schlüssel stehen hier bewusst nicht drin.</p>
+  <div class="docs" id="docs">${DOCS?DOCS.map((d,i)=>`<details ${i===0?"open":""}><summary>${esc(d.title)}</summary><div class="db">${docBody(d.body||"")}</div></details>`).join(""):'<p class="muted">Wird geladen …</p>'}</div>`}
+async function loadDocs(){if(DOCS||!S.me?.is_admin)return;try{DOCS=(await API.docs())||[];if(route().page==="dokumente")render()}catch(e){const el=$("#docs");if(el)el.innerHTML=`<div class="note red">${esc(e.message)}</div>`}}
 function sheet(html){$("#sheetin").innerHTML='<div class="grab"></div>'+html;$("#sheet").classList.add("on")}
 function closeSheet(){$("#sheet").classList.remove("on")}
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
@@ -885,6 +903,8 @@ const ACT={
   share(){wa(`Hier ist unsere App zum Aufteilen von Rechnungen: ${APP_URL}`)},
   demoreset(){if(confirm("Alle Demo-Daten auf diesem Gerät zurücksetzen?"))API.reset()},
   member(el){if(el.closest("[data-act]")!==el)return;memberSheet(el.dataset.id)},
+  noiban(el){toast(`${el.dataset.n} hat noch keine IBAN – die trägt man beim ersten Anmelden selbst ein.`)},
+  nophone(el){toast(`Für ${el.dataset.n} ist keine Handynummer hinterlegt.`)},
   addmember(){sheet(`<h3>Mitglied hinzufügen</h3><label class="field" style="margin-top:12px"><span>Vorname</span><input class="inp" id="mf"></label><label class="field"><span>Nachname</span><input class="inp" id="ml"></label><button class="btn dark" data-act="createmember">Anlegen und Startcode erzeugen</button>`)},
   async createmember(){const f=$("#mf").value.trim(),l=$("#ml").value.trim();if(!f)return toast("Bitte einen Vornamen eingeben.");const r=await API.addMember(f,l);codeSheet(r.id,r.code)},
   async rename(el){const f=$("#mf").value.trim(),l=$("#ml").value.trim();if(!f)return toast("Bitte einen Vornamen eingeben.");const em=$("#me").value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast("Bitte die E-Mail-Adresse prüfen.");await API.renameMember(el.dataset.id,f,l,normPhone($("#mp").value),em);closeSheet();toast("Gespeichert")},
