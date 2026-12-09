@@ -101,11 +101,12 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .iamt{text-align:right;font-variant-numeric:tabular-nums;font-size:14.5px;white-space:nowrap}
 .iamt small{display:block;font-size:11.5px;color:var(--muted)}
 .assign{font-size:11.5px;color:var(--gold);border:1px solid var(--gold-l);border-radius:14px;padding:3px 8px;margin-left:2px;flex:none}
-.thumb{position:relative;margin:16px 0 4px;height:150px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EDE9E1;cursor:pointer}
-.thumb img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.tot{display:flex;align-items:center;gap:12px}
+.thumb{position:relative;width:40px;height:54px;border-radius:5px;overflow:hidden;border:1px solid var(--gold-l);background:#fff;cursor:pointer;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .thumb img:not([src]){visibility:hidden}
-.thumb .tlabel{position:absolute;left:10px;bottom:10px;display:inline-flex;gap:6px;align-items:center;background:rgba(31,33,36,.82);color:#fff;font-size:12px;font-weight:500;padding:6px 10px;border-radius:10px}
-.thumb.none{height:auto;padding:12px 14px;font-size:12.5px;color:var(--muted);background:none;border-style:dashed;cursor:default}
+.thumb i{position:absolute;right:2px;bottom:2px;width:17px;height:17px;border-radius:4px;background:rgba(31,33,36,.8);color:#fff;display:grid;place-items:center}
+.thumb i svg{width:11px;height:11px}
 .takenhead{display:flex;justify-content:space-between;align-items:center;margin:26px 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:13.5px;color:var(--muted);cursor:pointer;background:#FBFAF7}
 .dimlist{opacity:.55}
 .dimlist .item{background:#FBFAF7}
@@ -431,7 +432,7 @@ function render(){const app=$("#app");demoBar();
     default:html=pageHome()}
   app.innerHTML=html;if(r.page==="r")loadThumb(r.arg);if(r.page==="neu")$("#nav").hidden=true;else nav(r.page==="r"?"":r.page)}
 
-async function loadThumb(bid){const el=$("#thumbimg");if(!el||el.getAttribute("src"))return;try{const src=IMG_CACHE[bid]||await API.image(bid);if(src){IMG_CACHE[bid]=src;const e2=$("#thumbimg");if(e2)e2.src=src}else{const t=el.closest(".thumb");if(t){t.className="thumb none";t.textContent="Das Foto ist auf diesem Gerät nicht verfügbar"}}}catch(e){}}
+async function loadThumb(bid){const el=$("#thumbimg");if(!el||el.getAttribute("src"))return;try{const src=IMG_CACHE[bid]||await API.image(bid);if(src){IMG_CACHE[bid]=src;const e2=$("#thumbimg");if(e2)e2.src=src}else{const t=el.closest(".thumb");if(t)t.remove()}}catch(e){}}
 async function renderLogin(){const names=await API.loginNames();
   $("#app").innerHTML=`<div class="login"><div class="brand"><div class="mono">CC</div><div class="logo">Chaoten <b>Cash</b></div><div class="eyebrow">Rechnungen unter Freunden</div></div>
   ${DEMO?'<div class="note">Demo: Wähle eine Person und sieh dir die App aus ihrer Sicht an. Eine PIN brauchst du hier nicht. Oben kannst du jederzeit die Person wechseln.</div>':""}
@@ -502,9 +503,8 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
   const doneN=I.mem.filter(m=>m.done).length,assignedN=I.its.length-I.open.length;
   let h=`<a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>
   <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>
-  <div class="meta"><div>${pill(b)}</div><div class="total">${eur(I.sum)}</div></div>
+  <div class="meta"><div>${pill(b)}</div><div class="tot">${b.has_image?`<span class="thumb" data-act="img" data-id="${b.id}" title="Beleg ansehen"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><i>${IC.img}</i></span>`:""}<div class="total">${eur(I.sum)}</div></div></div>
   ${b.total!=null&&cents(b.total)!==I.sum?`<div class="sub" style="text-align:right">laut Beleg ${eur(cents(b.total))}</div>`:""}</div>`;
-  h+=b.has_image?`<div class="thumb" data-act="img" data-id="${b.id}"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><span class="tlabel">${IC.img} Beleg-Foto · zum Vergleichen antippen</span></div>`:`<div class="thumb none">Kein Foto zu dieser Rechnung gespeichert</div>`;
   // Status
   if(sel){const pct=I.its.length?Math.round(assignedN/I.its.length*100):0;
     h+=`<div style="margin-top:14px"><div class="row" style="font-size:13px"><span>${assignedN} von ${I.its.length} Positionen vergeben</span><span class="muted">${doneN}/${I.mem.length} fertig</span></div>
