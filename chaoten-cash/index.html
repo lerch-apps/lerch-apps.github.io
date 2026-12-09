@@ -137,6 +137,8 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .paybar .big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .dimrow{opacity:.5}
 .btn.sm.gold{color:#fff}
+.nodabei{display:flex;justify-content:flex-end;margin-top:14px}
+.nodabei .btn{width:auto;padding:12px 18px;border:1.5px solid var(--ink);border-radius:24px;font-size:14px;background:#fff}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -551,6 +553,7 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
   const doneN=I.part.filter(u=>I.mem.find(m=>m.user_id===u)?.done).length,assignedN=I.its.length-I.open.length;
   let h=`<a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>
   <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>
+  ${sel&&I.isMember&&!I.myDone&&!I.mine&&!I.isCreator?`<div class="nodabei"><button class="btn" data-act="done" data-id="${b.id}" data-v="1">Ich war nicht dabei</button></div>`:""}
   <div class="meta"><div>${pill(b)}</div><div class="tot">${b.has_image?`<span class="thumb" data-act="img" data-id="${b.id}" title="Beleg ansehen"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><i>${IC.img}</i></span>`:""}<div class="total">${eur(I.sum)}</div></div></div>
   ${b.total!=null&&cents(b.total)!==I.sum?`<div class="sub" style="text-align:right">laut Beleg ${eur(cents(b.total))}</div>`:""}</div>`;
   // Status
@@ -560,7 +563,7 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
     <div class="chips">${I.part.map(u=>`<span class="chip ${I.mem.find(m=>m.user_id===u)?.done?"ok":""} lock"><span class="dot"></span>${esc(u===me?"Du":first(u))}</span>`).join("")}</div>
     ${I.open.length?`<div class="note red" style="margin-top:12px">Noch offen: ${I.open.map(i=>esc((isUnit(i)?fq(Number(i.qty)-unitsTaken(S,i))+"× ":"")+i.name)).join(", ")}</div>`:`<div class="note green" style="margin-top:12px">Alle Positionen sind vergeben.${I.notDone.length?" Es fehlt nur noch die Bestätigung von "+I.notDone.map(u=>esc(u===me?"dir":first(u))).join(", ")+".":""}</div>`}</div>`}
   if(paid)h+=`<div class="note green" style="margin-top:14px">Vollständig bezahlt am ${fmtDate(b.paid_at)}. Die Rechnung liegt im Archiv.</div>`;
-  if((sel||zahl)&&I.canManage)h+=`<button class="btn dark" style="margin-top:14px" data-act="tisch" data-id="${b.id}">${IC.qr} Am Tisch abrechnen · QR-Code</button>`;
+  if((sel||zahl)&&I.isCreator)h+=`<button class="btn dark" style="margin-top:14px" data-act="tisch" data-id="${b.id}">${IC.qr} Am Tisch abrechnen · QR-Code</button>`;
   // Mein Anteil / Zahlung
   const myDebt=I.debts.find(d=>d.user===me);
   if(zahl&&myDebt){const p=myDebt.pay,iban=cr?.iban;
@@ -570,8 +573,9 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
       <div class="btns" style="margin-top:14px"><button class="btn dark" data-act="pay" data-m="bank" data-id="${b.id}" data-c="${myDebt.cents}">Überwiesen</button><button class="btn" data-act="pay" data-m="bar" data-id="${b.id}" data-c="${myDebt.cents}">Bar bezahlt</button></div></div>`;
     else h+=`<div class="mine"><div class="eyebrow">Dein Anteil</div><div class="big">${eur(myDebt.cents)}</div><span class="st ${p.status==="bestaetigt"?"green":"grey"}">${p.status==="bestaetigt"?"✓ Zahlung bestätigt":`${p.method==="bar"?"Barzahlung":"Überweisung"} gemeldet – ${esc(first(b.created_by))} bestätigt noch`}</span></div>`}
   else if(sel&&!I.isCreator&&settled(S,b.id,me)){const p=I.debts.find(d=>d.user===me)?.pay;h+=`<div class="mine" style="border-color:#CFE5D7"><div class="eyebrow" style="color:var(--green)">Am Tisch abgerechnet</div><div class="big" style="color:var(--green)">${eur(I.mine)}</div><span class="st green">✓ ${esc(first(b.created_by))} hat deine Zahlung bestätigt (${p&&p.method==="bar"?"bar":"Überweisung"})</span></div>`}
+  else if(sel&&I.isMember&&!I.mine&&!I.myDone&&!I.isCreator){}
   else if(I.isMember||I.mine){h+=`<div class="mine"><div class="row"><div><div class="eyebrow">${I.isCreator?"Dein eigener Anteil":sel?"Dein Anteil bisher":"Dein Anteil"}</div><div class="big" style="margin-bottom:${sel?10:0}px">${eur(I.mine)}</div></div>${I.isCreator&&!sel?`<div class="r"><div class="sub">Du bekommst</div><div class="amt" style="color:${paid?"var(--green)":"var(--red)"}">${eur(I.debts.reduce((s,d)=>s+d.cents,0))}</div></div>`:""}</div>
-    ${sel&&I.isMember?(I.myDone?`<div class="row"><span class="st green">${I.mine?"✓ Du bist fertig":"Du warst nicht dabei"}</span><button class="btn sm" data-act="done" data-id="${b.id}" data-v="0">Wieder bearbeiten</button></div>`:(I.mine?`<button class="btn gold" data-act="done" data-id="${b.id}" data-v="1">Fertig – meine Auswahl ist komplett</button>`:`<button class="btn" data-act="done" data-id="${b.id}" data-v="1">Ich war nicht dabei</button>`)+`<div class="hint" style="margin-top:8px">${I.mine?"Tippe unten alles an, was du hattest. Geteilte Positionen werden automatisch aufgeteilt.":"Warst du dabei? Dann tippe unten an, was du hattest. Sonst einfach „Ich war nicht dabei“."}</div>`):""}</div>`}
+    ${sel&&I.isMember?(I.myDone?`<div class="row"><span class="st green">${I.mine?"✓ Du bist fertig":"Du warst nicht dabei"}</span><button class="btn sm" data-act="done" data-id="${b.id}" data-v="0">Wieder bearbeiten</button></div>`:(I.mine?`<button class="btn gold" data-act="done" data-id="${b.id}" data-v="1">Fertig – meine Auswahl ist komplett</button><div class="hint" style="margin-top:8px">Tippe unten alles an, was du hattest. Geteilte Positionen werden automatisch aufgeteilt.</div>`:"")):""}</div>`}
   // Abrechnung
   if(!sel&&I.debts.length){h+=`<h2>Abrechnung</h2><div class="settle">${I.debts.map(d=>{const p=d.pay,st=!p?'<span class="st red">offen</span>':p.status==="bestaetigt"?`<span class="st green">✓ erhalten · ${p.method==="bar"?"bar":"Überweisung"}</span>`:`<span class="st grey">${p.method==="bar"?"bar":"Überweisung"} gemeldet</span>`;
       const acts=zahl&&(I.isCreator||S.me.is_admin)?(!p?`<div class="acts"><button class="btn sm gold" data-act="qr" data-id="${b.id}" data-u="${d.user}" data-c="${d.cents}">QR zeigen</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bar" data-c="${d.cents}">Bar erhalten</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bank" data-c="${d.cents}">Überweisung erhalten</button></div>`:p.status==="gemeldet"?`<div class="acts"><button class="btn sm green" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="${p.method}" data-c="${d.cents}">Erhalten ✓</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="0">Nicht erhalten</button></div>`:""):"";
