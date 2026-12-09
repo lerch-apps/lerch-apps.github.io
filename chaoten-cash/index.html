@@ -138,7 +138,7 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .dimrow{opacity:.5}
 .btn.sm.gold{color:#fff}
 .topbar{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:calc(12px + env(safe-area-inset-top)) 0 8px}
-.topbar .back{padding:0}
+.topbar .back{padding:0!important}
 .demo + .wrap .topbar{padding-top:12px}
 .nodabei{flex:none;padding:6px 14px;border:1.5px solid var(--ink);border-radius:14px;background:#fff;font-size:12.5px;font-weight:600;line-height:1.25;text-align:center}
 .nodabei:active{background:var(--gold-bg)}
@@ -156,12 +156,13 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .hrow .amt.grey{color:var(--ink2);text-align:right}.hrow .amtnote{display:block;font-size:11px;font-weight:500;color:var(--red);text-align:right}
 .hnone{padding:13px 16px;border-top:1px solid var(--line2);font-size:13px;color:var(--muted)}
 .tipbtn{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--gold);border:1px solid var(--gold-l);border-radius:12px;padding:3px 9px;background:#fff}
-.myshare{flex:none;text-align:right;line-height:1.15}
-.myshare span{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600}
-.myshare b{font-size:18px;font-variant-numeric:tabular-nums}
+.myshare{flex:none;display:flex;align-items:center;gap:8px;line-height:1;padding-top:2px}
+.myshare span{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.myshare b{font-size:17px;font-variant-numeric:tabular-nums}
 .item.rsel{background:#F2FAF5}.chk.bell{background:var(--green);border-color:var(--green);color:#fff}
 .rembar{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom));margin-top:12px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #CFE5D7;border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.08);z-index:5}
 .rembar span{margin-right:auto;font-size:13.5px}
+.openline{color:var(--red);font-size:13.5px;line-height:1.45;margin-top:6px}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -599,16 +600,19 @@ function itemRow(b,it,I){const me=S.me.id,cl=claimsOf(S,it.id),C=cents(it.amount
 function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="back" href="#/">${IC.back} Zurück</a><div class="empty">Diese Rechnung gibt es nicht mehr.</div>`;
   const I=info(b),me=S.me.id,cr=P(b.created_by),sel=b.status==="auswahl",zahl=b.status==="zahlung",paid=b.status==="bezahlt";
   const doneN=I.part.filter(u=>I.mem.find(m=>m.user_id===u)?.done).length,assignedN=I.its.length-I.open.length;
-  let h=`<div class="topbar"><a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>${sel&&I.isMember&&!I.myDone&&!I.mine&&!I.isCreator?`<button class="nodabei" data-act="done" data-id="${b.id}" data-v="1">Ich war<br>nicht dabei</button>`:""}${I.isCreator?`<div class="myshare"><span>Dein Anteil</span><b>${eur(I.mine)}</b></div>`:""}</div>
-  <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>
-  <div class="meta"><div>${pill(b)}</div><div class="tot">${b.has_image?`<span class="thumb" data-act="img" data-id="${b.id}" title="Beleg ansehen"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><i>${IC.img}</i></span>`:""}<div class="total">${eur(I.sum)}</div></div></div>
+  let h=`<div class="topbar"><a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>${sel&&I.isMember&&!I.myDone&&!I.mine&&!I.isCreator?`<button class="nodabei" data-act="done" data-id="${b.id}" data-v="1">Ich war<br>nicht dabei</button>`:""}${I.isCreator?`<div class="myshare"><span>Dein Anteil</span> <b>${eur(I.mine)}</b></div>`:""}</div>
+  <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>${sel&&I.open.length?`<div class="openline">offen: ${I.open.map(i=>esc((isUnit(i)?fq(Number(i.qty)-unitsTaken(S,i))+"× ":"")+i.name)).join(", ")}</div>`:""}
+  <div class="meta"><div>${sel?"":pill(b)}</div><div class="tot">${b.has_image?`<span class="thumb" data-act="img" data-id="${b.id}" title="Beleg ansehen"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><i>${IC.img}</i></span>`:""}<div class="total">${eur(I.sum)}</div></div></div>
   ${b.total!=null&&cents(b.total)!==I.sum?`<div class="sub" style="text-align:right">laut Beleg ${eur(cents(b.total))}</div>`:""}</div>`;
+  if(sel&&I.isCreator){const mineTop=I.its.filter(i=>i.kind!=="anteilig"&&S.claims.some(c=>c.item_id===i.id&&c.user_id===me));
+    if(mineTop.length)h+=`<h2 style="margin-top:18px">Meine Positionen <small>${eur(I.mine)}</small></h2><div class="items">${mineTop.map(it=>{const n=Number(claimsOf(S,it.id).find(c=>c.user_id===me)?.units||1),u=isUnit(it),C=cents(it.amount),sh=claimsOf(S,it.id).length;
+      return`<div class="item me ro"><span class="chk on ${u?"":"tick"}">${u?fq(n):""}</span><div class="iname">${u?`<span class="q">${fq(n)}×</span> `:""}${esc(it.name)}${!u&&sh>1?'<div class="who">geteilt</div>':""}</div><div class="iamt">${eur(u?Math.round(C*n/Number(it.qty)):Math.round(C/sh))}</div></div>`}).join("")}</div>`}
   // Status
   if(sel){const pct=I.its.length?Math.round(assignedN/I.its.length*100):0;
     h+=`<div style="margin-top:14px"><div class="row" style="font-size:13px"><span>${assignedN} von ${I.its.length} Positionen vergeben</span><span class="muted">${I.part.length} dabei · ${doneN} fertig</span></div>
     <div class="prog ${pct===100?"done":""}"><i style="width:${pct}%"></i></div>
     <div class="chips">${I.part.map(u=>`<span class="chip ${I.mem.find(m=>m.user_id===u)?.done?"ok":""} lock"><span class="dot"></span>${esc(u===me?"Du":first(u))}</span>`).join("")}</div>
-    ${I.open.length?`<div class="note red" style="margin-top:12px">Noch offen: ${I.open.map(i=>esc((isUnit(i)?fq(Number(i.qty)-unitsTaken(S,i))+"× ":"")+i.name)).join(", ")}</div>`:`<div class="note green" style="margin-top:12px">Alle Positionen sind vergeben.${I.notDone.length?" Es fehlt nur noch die Bestätigung von "+I.notDone.map(u=>esc(u===me?"dir":first(u))).join(", ")+".":""}</div>`}</div>`}
+    ${I.open.length?"":`<div class="note green" style="margin-top:12px">Alle Positionen sind vergeben.${I.notDone.length?" Es fehlt nur noch die Bestätigung von "+I.notDone.map(u=>esc(u===me?"dir":first(u))).join(", ")+".":""}</div>`}</div>`}
   if(paid)h+=`<div class="note green" style="margin-top:14px">Vollständig bezahlt am ${fmtDate(b.paid_at)}. Die Rechnung liegt im Archiv.</div>`;
   if((sel||zahl)&&I.isCreator)h+=`<button class="btn dark" style="margin-top:14px" data-act="tisch" data-id="${b.id}">${IC.qr} Am Tisch abrechnen · QR-Code</button>`;
   // Mein Anteil / Zahlung
@@ -632,7 +636,7 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
     const auto=I.its.filter(i=>i.kind==="anteilig"),norm=I.its.filter(i=>i.kind!=="anteilig");
     const openL=norm.filter(i=>!assigned(S,i)),mineL=norm.filter(i=>assigned(S,i)&&isMine(i)),takenL=norm.filter(i=>assigned(S,i)&&!isMine(i));
     h+=`<h2>Noch offen <small>${openL.length?openL.length+(I.isCreator?" · antippen = erinnern":" · antippen = meins"):""}</small></h2>${openL.length?`<div class="items">${openL.map(it=>itemRow(b,it,I)).join("")}</div>`:'<div class="empty" style="color:var(--green);border-color:#CFE5D7">Alle Positionen sind vergeben.</div>'}`;
-    if(mineL.length)h+=`<h2>Meine Positionen <small>${eur(I.mine)}</small></h2><div class="items">${mineL.map(it=>itemRow(b,it,I)).join("")}</div>`;
+    if(mineL.length&&!I.isCreator)h+=`<h2>Meine Positionen <small>${eur(I.mine)}</small></h2><div class="items">${mineL.map(it=>itemRow(b,it,I)).join("")}</div>`;
     if(takenL.length||auto.length)h+=`<div class="takenhead" data-act="taken"><span>Bereits vergeben (${takenL.length+auto.length})</span><span class="linkbtn">${SHOW_TAKEN?"ausblenden":"anzeigen"}</span></div>${SHOW_TAKEN?`<div class="items dimlist">${[...takenL,...auto].map(it=>itemRow(b,it,I)).join("")}</div>`:""}`}
   else h+=`<h2>Positionen <small>${I.mine?"deine sind markiert":""}</small></h2><div class="items">${I.its.map(it=>itemRow(b,it,I)).join("")||'<div class="empty">Keine Positionen</div>'}</div>`;
   if(sel&&I.isCreator&&I.open.length)h+=REM.size?`<div class="rembar"><span><b>${[...REM.values()].reduce((a,v)=>a+v,0)}</b> ausgewählt</span><button class="btn sm" data-act="remclear">Aufheben</button><button class="btn sm green" data-act="remsheet" data-id="${b.id}">${IC.wa} Erinnern</button></div>`:`<p class="hint">Tippe offene Positionen an, um jemanden per WhatsApp daran zu erinnern.</p>`;
