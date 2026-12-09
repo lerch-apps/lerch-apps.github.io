@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="qrcode.js"></script>
 <style>
 :root{--bg:#F7F5F0;--card:#fff;--ink:#25272B;--ink2:#4B4E54;--muted:#8B877F;--line:#E7E2D8;--line2:#F0ECE4;--gold:#A8864E;--gold-l:#D6BF92;--gold-bg:#FAF6EC;--red:#B4433A;--red-bg:#FBEFED;--green:#2D7A4F;--green-bg:#EDF6F0;--r:16px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -129,6 +130,12 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .sechead.red .st1{color:var(--red)}.sechead.green .st1{color:var(--green)}
 .sechead .st2{font-size:12px;color:var(--muted)}
 .sechead .n{margin-left:auto;font-weight:600;font-size:13px;min-width:26px;height:26px;border-radius:13px;display:grid;place-items:center;background:#fff;border:1px solid var(--line)}
+.qrbox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px auto 10px;max-width:300px}
+.qrbox svg{width:100%;height:auto;display:block}
+.paybar{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom));margin-top:16px;background:#fff;border:1px solid var(--gold-l);border-radius:16px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.paybar .big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.dimrow{opacity:.5}
+.btn.sm.gold{color:#fff}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -224,7 +231,7 @@ const CONFIG={supabaseUrl:"",supabaseKey:""};
 const DEMO=!CONFIG.supabaseUrl||/[?&]demo\b/.test(location.search);
 const APP_URL=location.origin+location.pathname+(DEMO&&CONFIG.supabaseUrl?"?demo":"");
 let S={me:null,profiles:[],bills:[],members:[],items:[],claims:[],payments:[]};
-let API=null,READY=false,LOGIN_NAMES=[],draft=null,FATAL="",SHOW_TAKEN=false;const IMG_CACHE={};
+let API=null,READY=false,LOGIN_NAMES=[],draft=null,FATAL="",SHOW_TAKEN=true,TISCH_P=null;const IMG_CACHE={};
 
 /* ---------- Hilfsfunktionen ---------- */
 const $=s=>document.querySelector(s);
@@ -261,25 +268,25 @@ users:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="curre
 back:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg>',
 copy:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
 wa:'<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.4-.3z"/></svg>',
+qr:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h3v3h-3zM20.5 14v6.5H17M14 20.5h.01"/></svg>',
 img:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 16l-5-5-8 8.5"/></svg>'
 };
 
 /* ---------- Rechen-Logik (identisch in Demo und Datenbank) ---------- */
 const isUnit=it=>{const q=Number(it.qty);return q>1&&Number.isInteger(q)};
-function alloc(C,ws,W,complete){const s=C<0?-1:1,A=Math.abs(C);W=W||1;const raw=ws.map(w=>A*w/W);let out;
-  if(complete){out=raw.map(Math.floor);let rem=A-out.reduce((a,b)=>a+b,0);const ord=raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]);for(let k=0;rem>0&&ord.length;k=(k+1)%ord.length){out[ord[k][1]]++;rem--}}
-  else out=raw.map(Math.round);
-  return out.map(v=>v*s)}
 const claimsOf=(st,iid)=>st.claims.filter(c=>c.item_id===iid).sort((a,b)=>a.user_id<b.user_id?-1:a.user_id>b.user_id?1:0);
 const unitsTaken=(st,it)=>st.claims.filter(c=>c.item_id===it.id).reduce((s,c)=>s+Number(c.units||1),0);
 const assigned=(st,it)=>it.kind==="anteilig"?true:isUnit(it)?unitsTaken(st,it)>=Number(it.qty):st.claims.some(c=>c.item_id===it.id);
 function shares(st,bid){const its=st.items.filter(i=>i.bill_id===bid),res={},add=(u,c)=>{res[u]=(res[u]||0)+c};
-  for(const it of its){if(it.kind==="anteilig")continue;const cl=claimsOf(st,it.id);if(!cl.length)continue;const C=cents(it.amount);
-    if(isUnit(it)){const Q=Number(it.qty),ws=cl.map(c=>Number(c.units||1)),t=ws.reduce((a,b)=>a+b,0);alloc(C,ws,Q,t>=Q).forEach((v,i)=>add(cl[i].user_id,v))}
-    else alloc(C,cl.map(()=>1),cl.length,true).forEach((v,i)=>add(cl[i].user_id,v))}
-  const us=Object.keys(res).sort(),ws=us.map(u=>Math.max(0,res[u])),W=ws.reduce((a,b)=>a+b,0);
-  if(W>0)for(const t of its.filter(i=>i.kind==="anteilig"))alloc(cents(t.amount),ws,W,true).forEach((v,i)=>add(us[i],v));
+  const norm=its.filter(i=>i.kind!=="anteilig"),W=norm.reduce((a,i)=>a+cents(i.amount),0);
+  for(const it of norm){const cl=claimsOf(st,it.id);if(!cl.length)continue;const C=cents(it.amount);
+    if(isUnit(it)){const Q=Number(it.qty);cl.forEach(c=>add(c.user_id,Math.round(C*Number(c.units||1)/Q)))}
+    else cl.forEach(c=>add(c.user_id,Math.round(C/cl.length)))}
+  const base={...res};
+  if(W>0)for(const t of its.filter(i=>i.kind==="anteilig")){const T=cents(t.amount);for(const u in base)if(base[u]>0)add(u,Math.round(T*base[u]/W))}
   return res}
+const settled=(st,bid,u)=>st.payments.some(p=>p.bill_id===bid&&p.debtor===u&&p.status==="bestaetigt");
+const lockedFor=(st,it,u)=>settled(st,it.bill_id,u)||(!isUnit(it)&&st.claims.some(c=>c.item_id===it.id&&settled(st,it.bill_id,c.user_id)));
 function advance(st,bid){const b=st.bills.find(x=>x.id===bid);if(!b)return;const its=st.items.filter(i=>i.bill_id===bid);
   if(b.status==="auswahl"&&its.length&&its.every(i=>assigned(st,i))&&st.members.filter(m=>m.bill_id===bid&&st.claims.some(c=>c.bill_id===bid&&c.user_id===m.user_id)).every(m=>m.done))b.status="zahlung";
   if(b.status==="zahlung"){const deb=[...new Set(st.claims.filter(c=>c.bill_id===bid&&c.user_id!==b.created_by).map(c=>c.user_id))];
@@ -352,6 +359,7 @@ function DemoAPI(){
       if(b.status!=="auswahl")throw new Error("Die Auswahl ist bereits abgeschlossen.");
       if(u!==m&&!(b.created_by===m||S.me.is_admin))throw new Error("Nur wer die Rechnung erstellt hat, kann zuweisen.");
       if(!D.members.some(x=>x.bill_id===b.id&&x.user_id===u))throw new Error("Diese Person ist bei der Rechnung nicht dabei.");
+      if(settled(D,b.id,u))throw new Error("Diese Person ist bereits abgerechnet.");if(lockedFor(D,it,u))throw new Error("Diese Position ist bereits abgerechnet.");
       D.claims=D.claims.filter(c=>!(c.item_id===iid&&c.user_id===u));
       if(units>0){if(isUnit(it)){const other=D.claims.filter(c=>c.item_id===iid).reduce((s,c)=>s+Number(c.units),0);if(other+units>Number(it.qty))throw new Error(`Es sind nur noch ${fq(Number(it.qty)-other)} Stück frei.`)}else units=1;
         D.claims.push({item_id:iid,bill_id:b.id,user_id:u,units})}
@@ -360,7 +368,8 @@ function DemoAPI(){
     async closeSelection(bid){const b=bill(bid);if(D.items.filter(i=>i.bill_id===bid).some(i=>!assigned(D,i)))throw new Error("Es sind noch Positionen offen.");b.status="zahlung";advance(D,bid);pub()},
     async reportPayment(bid,method,c){const b=bill(bid),m=me();D.payments=D.payments.filter(p=>!(p.bill_id===bid&&p.debtor===m));D.payments.push({id:uid(),bill_id:bid,debtor:m,creditor:b.created_by,amount:c/100,method,status:"gemeldet"});pub()},
     async confirm(bid,debtor,ok,method,c){const b=bill(bid);let p=D.payments.find(p=>p.bill_id===bid&&p.debtor===debtor);
-      if(!ok)D.payments=D.payments.filter(x=>x!==p);else{if(!p){p={id:uid(),bill_id:bid,debtor,creditor:b.created_by,amount:c/100,method:method||"bar"};D.payments.push(p)}p.status="bestaetigt"}
+      if(b.status==="bezahlt")throw new Error("Die Rechnung ist bereits bezahlt.");
+      if(!ok)D.payments=D.payments.filter(x=>x!==p);else{if(!p){p={id:uid(),bill_id:bid,debtor,creditor:b.created_by,amount:c/100,method:method||"bar"};D.payments.push(p)}p.status="bestaetigt";p.amount=c/100;p.method=method||p.method;const mm=D.members.find(m=>m.bill_id===bid&&m.user_id===debtor);if(mm)mm.done=true}
       advance(D,bid);pub()},
     async deleteBill(bid){D.bills=D.bills.filter(b=>b.id!==bid);D.items=D.items.filter(i=>i.bill_id!==bid);D.members=D.members.filter(i=>i.bill_id!==bid);D.claims=D.claims.filter(i=>i.bill_id!==bid);D.payments=D.payments.filter(i=>i.bill_id!==bid);localStorage.removeItem(K+"_img_"+bid);pub()},
     async image(bid){return localStorage.getItem(K+"_img_"+bid)||(["b1","b2","b3"].includes(bid)?fakeReceipt(D,bid):null)},
@@ -438,6 +447,7 @@ function render(){const app=$("#app");demoBar();
   let html="";
   switch(r.page){
     case"r":html=pageBill(r.arg);break;
+    case"tisch":html=pageTisch(r.arg);break;
     case"neu":html=pageNew();break;
     case"rechnungen":html=pageOpen();break;
     case"archiv":html=pageList(true);break;
@@ -516,13 +526,13 @@ function pageOpen(){const me=S.me.id,L=sortBills(S.bills.filter(b=>b.status!=="b
 function itemRow(b,it,I){const me=S.me.id,cl=claimsOf(S,it.id),C=cents(it.amount),sel=b.status==="auswahl";
   if(it.kind==="anteilig")return`<div class="item ro"><span class="chk auto">%</span><div class="iname">${esc(it.name)}<div class="who">wird anteilig auf alle aufgeteilt</div></div><div class="iamt">${eur(C)}</div></div>`;
   if(isUnit(it)){const Q=Number(it.qty),taken=unitsTaken(S,it),mu=Number(cl.find(c=>c.user_id===me)?.units||0),open=taken<Q;
-    const who=cl.map(c=>`${esc(first(c.user_id))} ${fq(c.units)}`).join(" · ");const can=sel&&(I.isMember||I.canManage);
+    const who=cl.map(c=>`${esc(first(c.user_id))} ${fq(c.units)}${settled(S,b.id,c.user_id)?" ✓":""}`).join(" · ");const can=sel&&(I.isMember||I.canManage)&&!(settled(S,b.id,me)&&!I.canManage)&&(open||!!mu||I.canManage);
     return`<div class="item ${mu?"me":""} ${open?"open":""} ${can?"":"ro"}" ${can?`data-act="units" data-id="${it.id}"`:""}><span class="chk ${mu?"on":""}">${mu?fq(mu):""}</span>
     <div class="iname"><span class="q">${fq(Q)}×</span> ${esc(it.name)}<div class="who ${open&&!who?"red":""}">${who}${open?`<span style="color:var(--red)">${who?" · ":""}${fq(Q-taken)} offen</span>`:""}</div></div>
     <div class="iamt">${eur(C)}<small>je ${eur(Math.round(C/Q))}</small></div></div>`}
-  const mine=cl.some(c=>c.user_id===me),open=!cl.length,can=sel&&I.isMember;const q=Number(it.qty)!==1?`<span class="q">${fq(it.qty)}×</span> `:"";
+  const lk=lockedFor(S,it,me),mine=cl.some(c=>c.user_id===me),open=!cl.length,can=sel&&I.isMember&&!lk;const q=Number(it.qty)!==1?`<span class="q">${fq(it.qty)}×</span> `:"";
   return`<div class="item ${mine?"me":""} ${open?"open":""} ${can?"":"ro"}" ${can?`data-act="claim" data-id="${it.id}"`:""}><span class="chk ${mine?"on tick":""}"></span>
-  <div class="iname">${q}${esc(it.name)}<div class="who ${open?"red":""}">${open?"noch offen":cl.map(c=>esc(first(c.user_id))).join(" · ")+(cl.length>1?" · geteilt":"")}</div></div>
+  <div class="iname">${q}${esc(it.name)}<div class="who ${open?"red":""}">${open?"noch offen":cl.map(c=>esc(first(c.user_id))+(settled(S,b.id,c.user_id)?" ✓":"")).join(" · ")+(cl.length>1?" · geteilt":"")+(lk?" · abgerechnet":"")}</div></div>
   <div class="iamt">${eur(C)}${cl.length>1?`<small>je ${eur(Math.round(C/cl.length))}</small>`:""}</div>
   ${sel&&I.canManage&&open?`<span class="assign" data-act="assign" data-id="${it.id}">zuweisen</span>`:""}</div>`}
 
@@ -540,6 +550,7 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
     <div class="chips">${I.part.map(u=>`<span class="chip ${I.mem.find(m=>m.user_id===u)?.done?"ok":""} lock"><span class="dot"></span>${esc(u===me?"Du":first(u))}</span>`).join("")}</div>
     ${I.open.length?`<div class="note red" style="margin-top:12px">Noch offen: ${I.open.map(i=>esc((isUnit(i)?fq(Number(i.qty)-unitsTaken(S,i))+"× ":"")+i.name)).join(", ")}</div>`:`<div class="note green" style="margin-top:12px">Alle Positionen sind vergeben.${I.notDone.length?" Es fehlt nur noch die Bestätigung von "+I.notDone.map(u=>esc(u===me?"dir":first(u))).join(", ")+".":""}</div>`}</div>`}
   if(paid)h+=`<div class="note green" style="margin-top:14px">Vollständig bezahlt am ${fmtDate(b.paid_at)}. Die Rechnung liegt im Archiv.</div>`;
+  if((sel||zahl)&&I.canManage)h+=`<button class="btn dark" style="margin-top:14px" data-act="tisch" data-id="${b.id}">${IC.qr} Am Tisch abrechnen · QR-Code</button>`;
   // Mein Anteil / Zahlung
   const myDebt=I.debts.find(d=>d.user===me);
   if(zahl&&myDebt){const p=myDebt.pay,iban=cr?.iban;
@@ -548,11 +559,12 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
       <div class="row" style="margin-top:10px;gap:8px"><button class="copy" data-act="copy" data-v="${(myDebt.cents/100).toFixed(2).replace(".",",")}" data-l="Betrag">${IC.copy} Betrag</button><button class="copy" data-act="copy" data-v="${esc("Chaoten Cash – "+b.merchant)}" data-l="Verwendungszweck">${IC.copy} Verwendungszweck</button></div>
       <div class="btns" style="margin-top:14px"><button class="btn dark" data-act="pay" data-m="bank" data-id="${b.id}" data-c="${myDebt.cents}">Überwiesen</button><button class="btn" data-act="pay" data-m="bar" data-id="${b.id}" data-c="${myDebt.cents}">Bar bezahlt</button></div></div>`;
     else h+=`<div class="mine"><div class="eyebrow">Dein Anteil</div><div class="big">${eur(myDebt.cents)}</div><span class="st ${p.status==="bestaetigt"?"green":"grey"}">${p.status==="bestaetigt"?"✓ Zahlung bestätigt":`${p.method==="bar"?"Barzahlung":"Überweisung"} gemeldet – ${esc(first(b.created_by))} bestätigt noch`}</span></div>`}
+  else if(sel&&!I.isCreator&&settled(S,b.id,me)){const p=I.debts.find(d=>d.user===me)?.pay;h+=`<div class="mine" style="border-color:#CFE5D7"><div class="eyebrow" style="color:var(--green)">Am Tisch abgerechnet</div><div class="big" style="color:var(--green)">${eur(I.mine)}</div><span class="st green">✓ ${esc(first(b.created_by))} hat deine Zahlung bestätigt (${p&&p.method==="bar"?"bar":"Überweisung"})</span></div>`}
   else if(I.isMember||I.mine){h+=`<div class="mine"><div class="row"><div><div class="eyebrow">${I.isCreator?"Dein eigener Anteil":sel?"Dein Anteil bisher":"Dein Anteil"}</div><div class="big" style="margin-bottom:${sel?10:0}px">${eur(I.mine)}</div></div>${I.isCreator&&!sel?`<div class="r"><div class="sub">Du bekommst</div><div class="amt" style="color:${paid?"var(--green)":"var(--red)"}">${eur(I.debts.reduce((s,d)=>s+d.cents,0))}</div></div>`:""}</div>
     ${sel&&I.isMember?(I.myDone?`<div class="row"><span class="st green">${I.mine?"✓ Du bist fertig":"Du warst nicht dabei"}</span><button class="btn sm" data-act="done" data-id="${b.id}" data-v="0">Wieder bearbeiten</button></div>`:(I.mine?`<button class="btn gold" data-act="done" data-id="${b.id}" data-v="1">Fertig – meine Auswahl ist komplett</button>`:`<button class="btn" data-act="done" data-id="${b.id}" data-v="1">Ich war nicht dabei</button>`)+`<div class="hint" style="margin-top:8px">${I.mine?"Tippe unten alles an, was du hattest. Geteilte Positionen werden automatisch aufgeteilt.":"Warst du dabei? Dann tippe unten an, was du hattest. Sonst einfach „Ich war nicht dabei“."}</div>`):""}</div>`}
   // Abrechnung
   if(!sel&&I.debts.length){h+=`<h2>Abrechnung</h2><div class="settle">${I.debts.map(d=>{const p=d.pay,st=!p?'<span class="st red">offen</span>':p.status==="bestaetigt"?`<span class="st green">✓ erhalten · ${p.method==="bar"?"bar":"Überweisung"}</span>`:`<span class="st grey">${p.method==="bar"?"bar":"Überweisung"} gemeldet</span>`;
-      const acts=zahl&&(I.isCreator||S.me.is_admin)?(!p?`<div class="acts"><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bar" data-c="${d.cents}">Bar erhalten</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bank" data-c="${d.cents}">Überweisung erhalten</button></div>`:p.status==="gemeldet"?`<div class="acts"><button class="btn sm green" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="${p.method}" data-c="${d.cents}">Erhalten ✓</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="0">Nicht erhalten</button></div>`:""):"";
+      const acts=zahl&&(I.isCreator||S.me.is_admin)?(!p?`<div class="acts"><button class="btn sm gold" data-act="qr" data-id="${b.id}" data-u="${d.user}" data-c="${d.cents}">QR zeigen</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bar" data-c="${d.cents}">Bar erhalten</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bank" data-c="${d.cents}">Überweisung erhalten</button></div>`:p.status==="gemeldet"?`<div class="acts"><button class="btn sm green" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="${p.method}" data-c="${d.cents}">Erhalten ✓</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="0">Nicht erhalten</button></div>`:""):"";
       return`<div class="srow"><div class="row"><div><div class="ttl" style="font-size:14px">${esc(d.user===me?"Du":full(d.user))}</div>${st}</div><div class="amt ${p?.status==="bestaetigt"?"":"red"}" style="${p?.status==="bestaetigt"?"color:var(--green)":"color:var(--red)"}">${eur(d.cents)}</div></div>${acts}</div>`}).join("")}</div>`}
   // Positionen
   if(sel){const me2=S.me.id,isMine=it=>S.claims.some(c=>c.item_id===it.id&&c.user_id===me2);
@@ -569,6 +581,37 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
   if(I.canManage&&(sel||S.me.is_admin))acts.push(`<button class="btn redl" data-act="delbill" data-id="${b.id}">Rechnung löschen</button>`);
   if(acts.length)h+=`<div class="stack" style="margin-top:22px">${acts.join("")}</div>`;
   return h}
+
+/* ---------- Am Tisch abrechnen (nur wer bezahlt hat) ---------- */
+function epc(name,iban,c,ref){return["BCD","002","1","SCT","",String(name).slice(0,70),ibanClean(iban),"EUR"+(c/100).toFixed(2),"","",String(ref).slice(0,140)].join("\n")}
+function qrSvg(text){if(typeof qrcode==="undefined")return"";qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];const q=qrcode(0,"M");q.addData(text,"Byte");q.make();return q.createSvgTag({cellSize:6,margin:3,scalable:true})}
+function pageTisch(bid){const b=S.bills.find(x=>x.id===bid);if(!b)return`<a class="back" href="#/">${IC.back} Zurück</a><div class="empty">Diese Rechnung gibt es nicht mehr.</div>`;
+  const I=info(b),me=S.me.id,cr=P(b.created_by),sel=b.status==="auswahl";
+  if(!I.canManage)return`<a class="back" href="#/r/${b.id}">${IC.back} Zurück</a><div class="note">Am Tisch abrechnen kann nur, wer die Rechnung bezahlt hat.</div>`;
+  let h=`<a class="back" href="#/r/${b.id}" ${TISCH_P?'data-act="tischback"':""}>${IC.back} ${TISCH_P?"Alle Personen":"Zur Rechnung"}</a><div class="eyebrow">Am Tisch abrechnen · ${esc(b.merchant)}</div>`;
+  const noIban=!cr?.iban?`<div class="note red" style="margin-top:12px">${b.created_by===me?"Für den QR-Code brauchst du eine IBAN.":`${esc(first(b.created_by))} hat keine IBAN hinterlegt.`} ${b.created_by===me?'<span class="linkbtn" data-act="editiban" style="color:var(--red)">Jetzt hinterlegen</span>':""}</div>`:"";
+  if(!TISCH_P){const L=activeMembers().filter(p=>p.id!==b.created_by);
+    h+=`<h1 style="margin:4px 0 10px">Wer zahlt jetzt?</h1><ol class="steps" style="margin-bottom:14px"><li>Person wählen und ihre Positionen abhaken.</li><li>QR-Code zeigen – die Person scannt ihn mit ihrer Banking-App und zahlt.</li><li>„Bezahlt – erledigt“ tippen.</li></ol>${noIban}
+    <div class="mlist">${L.map(p=>{const c=I.sh[p.id]||0,st=settled(S,b.id,p.id);return`<div class="mrow" data-act="tperson" data-u="${p.id}" style="cursor:pointer"><span class="avatar" style="${st?"border-color:var(--green);color:var(--green)":""}">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}</div><div class="sub" style="${st?"color:var(--green)":""}">${st?"✓ bezahlt":c?"hat ausgewählt":"noch nichts ausgewählt"}</div></div>${c?`<div class="amt" style="color:${st?"var(--green)":"var(--ink)"}">${eur(c)}</div>`:""}<span style="color:var(--gold);font-size:20px;margin-left:6px">›</span></div>`}).join("")}</div>
+    ${sel?`<div class="note ${I.open.length?"red":"green"}" style="margin-top:14px">${I.open.length?`Noch offen: ${I.open.length} Position${I.open.length>1?"en":""}`:"Alle Positionen sind vergeben."}</div>`:""}`;
+    return h}
+  const u=TISCH_P,pp=P(u),c=I.sh[u]||0,st=settled(S,b.id,u),norm=I.its.filter(i=>i.kind!=="anteilig");
+  const has=it=>S.claims.some(x=>x.item_id===it.id&&x.user_id===u),ord=[...norm.filter(has),...norm.filter(i=>!has(i)&&!assigned(S,i)),...norm.filter(i=>!has(i)&&assigned(S,i))];
+  h+=`<h1 style="margin:4px 0 6px">${esc(full(u))}</h1><p class="muted" style="font-size:13px;margin-bottom:12px">${st?"Ist bereits abgerechnet.":sel?"Tippe an, was "+esc(pp?.first_name||"")+" hatte. Geteilte Positionen werden automatisch aufgeteilt.":"Die Auswahl ist abgeschlossen."}</p>
+  <div class="items">${ord.map(it=>{const cl=claimsOf(S,it.id),C=cents(it.amount),lk=lockedFor(S,it,u),dim=!has(it)&&assigned(S,it),can=sel&&!lk&&!st;
+    if(isUnit(it)){const Q=Number(it.qty),n=Number(cl.find(x=>x.user_id===u)?.units||0),free=Q-unitsTaken(S,it);
+      return`<div class="item ${n?"me":""} ${dim?"dimrow":""} ro"><span class="chk ${n?"on":""}">${n?fq(n):""}</span><div class="iname"><span class="q">${fq(Q)}×</span> ${esc(it.name)}<div class="who">je ${eur(Math.round(C/Q))}${free>0?` · <span style="color:var(--red)">${fq(free)} offen</span>`:""}</div></div>${can?`<div class="ctl mini"><button data-act="tstep" data-id="${it.id}" data-v="${n-1}" ${n<=0?"disabled":""}>−</button><button data-act="tstep" data-id="${it.id}" data-v="${n+1}" ${free<=0?"disabled":""}>+</button></div>`:""}</div>`}
+    const on=has(it);return`<div class="item ${on?"me":""} ${dim?"dimrow":""} ${can?"":"ro"}" ${can?`data-act="tclaim" data-id="${it.id}"`:""}><span class="chk ${on?"on tick":""}"></span><div class="iname">${Number(it.qty)!==1?`<span class="q">${fq(it.qty)}×</span> `:""}${esc(it.name)}<div class="who ${cl.length?"":"red"}">${cl.length?cl.map(x=>esc(first(x.user_id))).join(" · ")+(lk?" · abgerechnet":""):"noch offen"}</div></div><div class="iamt">${eur(C)}</div></div>`}).join("")}</div>
+  ${I.its.some(i=>i.kind==="anteilig")?'<p class="hint">Trinkgeld u. Ä. ist im Betrag anteilig enthalten.</p>':""}
+  <div class="paybar"><div class="row"><div><div class="eyebrow">${esc(pp?.first_name||"")} zahlt</div><div class="big">${eur(c)}</div></div>${st?'<span class="st green">✓ bezahlt</span>':""}</div>
+  ${st?`<button class="btn" data-act="conf" data-id="${b.id}" data-u="${u}" data-ok="0">Abrechnung rückgängig machen</button>`:`${noIban}<div class="btns"><button class="btn gold" data-act="qr" data-id="${b.id}" data-u="${u}" data-c="${c}" ${c>0&&cr?.iban?"":"disabled"}>${IC.qr} QR-Code</button><button class="btn" data-act="conf" data-id="${b.id}" data-u="${u}" data-ok="1" data-m="bar" data-c="${c}" ${c>0?"":"disabled"}>Bar kassiert ✓</button></div>`}</div>`;
+  return h}
+function qrSheet(bid,u,c){const b=S.bills.find(x=>x.id===bid),cr=P(b.created_by);if(!cr?.iban)return toast("Es ist keine IBAN hinterlegt.");
+  const svg=qrSvg(epc(full(b.created_by),cr.iban,c,"Chaoten Cash "+b.merchant));
+  sheet(`<h3>${esc(first(u))} zahlt ${eur(c)}</h3><p class="muted" style="font-size:13px">Mit der Banking-App scannen (z. B. „QR-Code scannen“ bei Überweisung). Empfänger, IBAN und Betrag sind dann schon ausgefüllt.</p>
+  <div class="qrbox">${svg||'<p class="muted">QR-Code konnte nicht erstellt werden.</p>'}</div>
+  <div class="sub center" style="margin-bottom:14px">${esc(full(b.created_by))} · ${esc(ibanFmt(cr.iban))}</div>
+  <div class="stack"><button class="btn green" data-act="conf" data-id="${bid}" data-u="${u}" data-ok="1" data-m="bank" data-c="${c}">✓ Bezahlt – erledigt</button><button class="btn" data-act="closesheet">Schließen</button></div>`)}
 
 /* ---------- Neue Rechnung ---------- */
 function newDraft(stage,image){return{stage,image:image||null,merchant:"",date:todayISO(),total:"",items:[],members:new Set(),parsed:[],scanned:false}}
@@ -696,7 +739,13 @@ const ACT={
   async done(el){await API.setDone(el.dataset.id,el.dataset.v==="1");if(el.dataset.v==="1")toast("Danke! Deine Auswahl ist gespeichert.")},
   async close(el){if(!confirm("Auswahl jetzt abschließen? Danach kann niemand mehr Positionen ändern."))return;await API.closeSelection(el.dataset.id)},
   async pay(el){const m=el.dataset.m;if(!confirm(m==="bar"?"Hast du bar bezahlt?":"Hast du den Betrag überwiesen?"))return;await API.reportPayment(el.dataset.id,m,+el.dataset.c);toast("Gemeldet. Jetzt muss nur noch bestätigt werden.")},
-  async conf(el){const ok=el.dataset.ok==="1";if(!ok&&!confirm("Zahlung als nicht erhalten markieren? Sie wird dann wieder als offen angezeigt."))return;await API.confirm(el.dataset.id,el.dataset.u,ok,el.dataset.m,+el.dataset.c||0)},
+  async conf(el){const ok=el.dataset.ok==="1";if(!ok&&!confirm("Zahlung als nicht erhalten markieren? Sie wird dann wieder als offen angezeigt."))return;await API.confirm(el.dataset.id,el.dataset.u,ok,el.dataset.m,+el.dataset.c||0);closeSheet();if(ok){toast(`${first(el.dataset.u)} ist abgerechnet ✓`);if(route().page==="tisch"){TISCH_P=null;render();window.scrollTo(0,0)}}},
+  tisch(el){location.hash="#/tisch/"+el.dataset.id},
+  tperson(el){TISCH_P=el.dataset.u;render();window.scrollTo(0,0)},
+  tischback(el,e){e.preventDefault();TISCH_P=null;render();window.scrollTo(0,0)},
+  async tclaim(el){const u=TISCH_P,on=S.claims.some(c=>c.item_id===el.dataset.id&&c.user_id===u);await API.setClaim(el.dataset.id,on?0:1,u===S.me.id?null:u)},
+  async tstep(el){const u=TISCH_P;await API.setClaim(el.dataset.id,Math.max(0,+el.dataset.v),u===S.me.id?null:u)},
+  qr(el){qrSheet(el.dataset.id,el.dataset.u,+el.dataset.c)},
   async delbill(el){if(!confirm("Diese Rechnung wirklich für alle löschen?"))return;await API.deleteBill(el.dataset.id);location.hash="#/"},
   async img(el){const src=IMG_CACHE[el.dataset.id]||await API.image(el.dataset.id);if(!src)return toast("Das Foto ist nicht verfügbar.");IMG_CACHE[el.dataset.id]=src;
     const v=$("#viewer");v.innerHTML=`<div class="vbar"><span>Beleg · zum Vergrößern antippen</span><button data-act="closeviewer">Schließen</button></div><div class="vscroll"><img src="${src}" alt="Beleg" data-act="zoomimg"></div>`;v.classList.add("on")},
@@ -731,7 +780,7 @@ document.addEventListener("input",e=>{const t=e.target;if(!draft)return;
   if(t.dataset.d){draft[t.dataset.d]=t.value;if(t.dataset.d==="total")softSum()}
   if(t.dataset.i!=null&&t.dataset.f){draft.items[+t.dataset.i][t.dataset.f]=t.value;if(t.dataset.f==="amount")softSum()}});
 function softSum(){const el=document.querySelector(".sumchk b");if(el)el.textContent=eur(draft.items.reduce((s,i)=>s+cents(num(i.amount)||0),0));const d=$("#diffbox");if(d)d.innerHTML=diffHtml()}
-window.addEventListener("hashchange",()=>{closeSheet();$("#viewer").classList.remove("on");SHOW_TAKEN=false;if(route().page!=="neu")draft=null;render();window.scrollTo(0,0)});
+window.addEventListener("hashchange",()=>{closeSheet();$("#viewer").classList.remove("on");SHOW_TAKEN=true;if(route().page!=="tisch")TISCH_P=null;if(route().page!=="neu")draft=null;render();window.scrollTo(0,0)});
 
 (async()=>{try{API=DEMO?DemoAPI():LiveAPI();await API.init()}catch(e){console.error(e);FATAL=e.message||"Die App konnte nicht starten.";render()}})();
 </script>
