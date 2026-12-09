@@ -332,26 +332,26 @@ function demoSeed(){
     members.forEach(([u,done])=>D.members.push({bill_id:id,user_id:u,done}));
     items.forEach(([name,qty,amount,cl,kind],k)=>{const iid=id+"i"+k;D.items.push({id:iid,bill_id:id,pos:k+1,name,qty,amount,kind:kind||"normal"});
       (cl||[]).forEach(c=>{const [u,n]=Array.isArray(c)?c:[c,1];D.claims.push({item_id:iid,bill_id:id,user_id:u,units:n})})})}
-  bill("b1","u4","Pizzeria Riva",2,"auswahl",[["u1",false],["u2",false],["u3",true],["u4",true],["u5",true]],[
-    ["Pizza Diavola",1,12.90,["u4"]],["Pizza Margherita",1,10.50,["u3"]],["Spaghetti Carbonara",1,13.90,[]],["Insalata mista",1,8.90,["u2"]],
-    ["Tiramisu",1,6.90,["u3","u5"]],["Spritzer weiß",6,21.00,[["u4",2],["u3",1],["u5",2]]],["Mineral 0,5",2,8.40,[]]]);
-  bill("b2","u1","Heuriger Wieninger",10,"zahlung",[["u1",true],["u6",true],["u7",true],["u5",true]],[
-    ["Brettljause groß",1,24.80,["u1","u6","u7","u5"]],["Schweinsbraten",1,16.90,["u6"]],["Gebackene Champignons",1,13.50,["u7"]],
-    ["Grüner Veltliner 1/4",6,21.00,[["u1",2],["u6",2],["u5",2]]],["Almdudler",2,7.60,[["u7",2]]],["Apfelstrudel",1,5.90,["u5"]],["Kaiserschmarrn",1,11.40,["u1"]]]);
-  bill("b3","u6","Hochwurzenhütte",30,"bezahlt",[["u1",true],["u2",true],["u6",true]],[
-    ["Kaiserschmarrn",1,13.90,["u1"]],["Germknödel",1,9.80,["u2"]],["Frittatensuppe",1,5.90,["u6"]],["Jagatee",3,19.50,[["u1",1],["u2",1],["u6",1]]]]);
   const all=ppl.map(x=>x[0]),mem=done=>all.map(u=>[u,done.includes(u)]);
+  // Nur: eigene Positionen des Bezahlers, bereits bezahlte Positionen anderer, Rest offen
+  bill("b1","u4","Pizzeria Riva",2,"auswahl",mem(["u4","u3"]),[
+    ["Pizza Diavola",1,12.90,["u4"]],["Pizza Margherita",1,10.50,["u3"]],["Spaghetti Carbonara",1,13.90,[]],["Insalata mista",1,8.90,[]],
+    ["Tiramisu",1,6.90,["u3"]],["Spritzer weiß",6,21.00,[["u4",2],["u3",1]]],["Mineral 0,5",2,8.40,[]]]);
+  bill("b2","u1","Heuriger Wieninger",10,"auswahl",mem(["u1","u6","u5"]),[
+    ["Brettljause groß",1,24.80,["u1"]],["Schweinsbraten",1,16.90,["u6"]],["Gebackene Champignons",1,13.50,[]],
+    ["Grüner Veltliner 1/4",6,21.00,[["u1",2],["u6",2],["u5",2]]],["Almdudler",2,7.60,[]],["Apfelstrudel",1,5.90,["u5"]],["Kaiserschmarrn",1,11.40,[]]]);
+  bill("b3","u6","Hochwurzenhütte",30,"bezahlt",mem(["u1","u2","u6"]),[
+    ["Kaiserschmarrn",1,13.90,["u1"]],["Germknödel",1,9.80,["u2"]],["Frittatensuppe",1,5.90,["u6"]],["Jagatee",3,19.50,[["u1",1],["u2",1],["u6",1]]]]);
   bill("b4","u2","Schutzhütte Planai",1,"auswahl",mem(["u2","u7"]),[
     ["Germknödel",1,11.90,["u2"]],["Kaiserschmarrn",1,13.50,[]],["Frittatensuppe",1,5.90,["u7"]],["Brettljause",1,16.80,[]],
     ["Radler 0,5",4,19.60,[["u2",1],["u7",1]]],["Jagatee",3,17.40,[]],["Apfelstrudel",2,11.00,[]]]);
   bill("b5","u1","Gasthof Stern",3,"auswahl",mem(["u1","u6"]),[
     ["Wiener Schnitzel",1,19.90,["u1"]],["Zwiebelrostbraten",1,24.50,["u6"]],["Backhendlsalat",1,15.80,[]],["Kasnocken",1,14.20,[]],
     ["Gemischter Salat",2,9.80,[]],["Zipfer Märzen 0,5",6,29.40,[["u1",2],["u6",2]]],["Grüner Veltliner 1/8",4,14.00,[]],["Espresso",3,9.60,[]]]);
-  bill("b6","u6","Café Landtmann",5,"zahlung",mem(["u1","u6","u3"]),[
-    ["Melange",2,11.80,[["u1",1],["u6",1]]],["Sachertorte",1,7.90,["u1"]],["Apfelstrudel",1,6.90,["u6"]],["Einspänner",1,6.20,["u3"]],["Topfenstrudel",1,6.90,["u3"]]]);
-  const sh2=shares(D,"b2"),sh3=shares(D,"b3"),pay=(b,d,cr,c,m,s)=>D.payments.push({id:uid(),bill_id:b,debtor:d,creditor:cr,amount:c/100,method:m,status:s});
-  pay("b2","u6","u1",sh2.u6,"bank","bestaetigt");pay("b2","u5","u1",sh2.u5,"bar","gemeldet");
-  pay("b3","u1","u6",sh3.u1,"bank","bestaetigt");pay("b3","u2","u6",sh3.u2,"bar","bestaetigt");
+  bill("b6","u6","Café Landtmann",5,"auswahl",mem(["u6","u3"]),[
+    ["Melange",2,11.80,[["u6",1]]],["Sachertorte",1,7.90,[]],["Apfelstrudel",1,6.90,["u6"]],["Einspänner",1,6.20,["u3"]],["Topfenstrudel",1,6.90,["u3"]]]);
+  const paid=[["b1","u3","bank"],["b2","u6","bank"],["b2","u5","bar"],["b3","u1","bank"],["b3","u2","bar"],["b4","u7","bank"],["b5","u6","bank"],["b6","u3","bar"]];
+  for(const[b,u,m]of paid){const sh=shares(D,b),bb=D.bills.find(x=>x.id===b);D.payments.push({id:uid(),bill_id:b,debtor:u,creditor:bb.created_by,amount:(sh[u]||0)/100,method:m,status:"bestaetigt"})}
   return D}
 function fakeReceipt(D,bid){const b=D.bills.find(x=>x.id===bid),its=D.items.filter(i=>i.bill_id===bid);const W=420,lh=26,H=260+its.length*lh+170;
   const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fbfaf6";x.fillRect(0,0,W,H);x.fillStyle="#2a2a2a";
@@ -361,7 +361,7 @@ function fakeReceipt(D,bid){const b=D.bills.find(x=>x.id===bid),its=D.items.filt
   x.fillRect(28,y,W-56,1);y+=36;t("Summe in €",y,"left","bold 19px");t((its.reduce((s,i)=>s+cents(i.amount),0)/100).toFixed(2).replace(".",","),y,"right","bold 19px");
   y+=50;t("– Demo-Beleg –",y,"center","13px");return c.toDataURL("image/jpeg",.85)}
 function DemoAPI(){
-  const K="chaotencash_demo_v5";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
+  const K="chaotencash_demo_v6";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
   let meId=localStorage.getItem(K+"_me")||"";
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const pub=()=>{save();S={...D,me:D.profiles.find(p=>p.id===meId&&p.active)||null};onData()};
@@ -529,9 +529,9 @@ const sortBills=a=>a.sort((x,y)=>String(y.created_at).localeCompare(String(x.cre
 
 function homeLists(){const me=S.me.id,dran=[],get=[];
   for(const b of sortBills(S.bills.filter(x=>x.status!=="bezahlt"))){const I=info(b),d=I.debts.find(x=>x.user===me);
-    if(I.isCreator){const out=I.debts.filter(x=>x.pay?.status!=="bestaetigt"),c=out.reduce((a,x)=>a+x.cents,0),conf=out.filter(x=>x.pay).length;
-      if(b.status==="auswahl"||out.length)get.push({b,sub:[I.open.length?`${I.open.length} Position${I.open.length>1?"en":""} offen`:"",out.length?out.map(x=>first(x.user)).join(", "):""].filter(Boolean).join(" · ")||"Auswahl läuft",c,conf});continue}
     const openC=I.open.reduce((a,it)=>a+(isUnit(it)?Math.round(cents(it.amount)*(Number(it.qty)-unitsTaken(S,it))/Number(it.qty)):cents(it.amount)),0);
+    if(I.isCreator){const out=I.debts.filter(x=>x.pay?.status!=="bestaetigt"),c=out.reduce((a,x)=>a+x.cents,0)+openC,conf=out.filter(x=>x.pay).length;
+      if(b.status==="auswahl"||out.length)get.push({b,sub:[I.open.length?`${I.open.length} Position${I.open.length>1?"en":""} offen`:"",out.length?out.map(x=>first(x.user)).join(", "):""].filter(Boolean).join(" · ")||"Auswahl läuft",c,conf});continue}
     if(b.status==="zahlung"&&d&&!d.pay)dran.push({b,sub:`zahlen an ${first(b.created_by)}`,c:d.cents,owe:true});
     else if(b.status==="auswahl"&&I.open.length)dran.push({b,sub:`${I.open.length} Position${I.open.length>1?"en":""} offen · von ${first(b.created_by)}`+(I.mine&&!I.myDone?` · dein Anteil ${eur(I.mine)}`:""),c:openC,owe:false});
     else if(b.status==="auswahl"&&I.mine&&!I.myDone&&!settled(S,b.id,me))dran.push({b,sub:"Auswahl abschließen",c:I.mine,owe:true})}
