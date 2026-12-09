@@ -289,6 +289,11 @@ const CONFIG={supabaseUrl:"https://sxtboievukvdepxavdpa.supabase.co",supabaseKey
 /* ================================================================================ */
 const DEMO=!CONFIG.supabaseUrl||/[?&]demo\b/.test(location.search);
 const APP_URL=location.origin+location.pathname+(DEMO&&CONFIG.supabaseUrl?"?demo":"");
+const BUILD="b-20261209-161240";
+/* Neue Version automatisch laden: Handys halten die Seite sonst bis zu 10 Minuten im Zwischenspeicher */
+async function checkUpdate(){try{if(draft)return;const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/\nconst BUILD="([^"]+)"/);
+  if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);q.set("v",m[1]);location.replace(location.pathname+"?"+q.toString()+location.hash)}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});setTimeout(checkUpdate,1500);
 let S={me:null,profiles:[],bills:[],members:[],items:[],claims:[],payments:[]};
 let API=null,READY=false,LOGIN_NAMES=[],draft=null,FATAL="",SHOW_TAKEN=true,TISCH_P=null;const REM=new Map();const IMG_CACHE={};
 
