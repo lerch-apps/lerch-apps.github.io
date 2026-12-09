@@ -18,3 +18,6 @@ Sammlung der Web-Apps von Thomas Lerch. Immer auf Deutsch antworten, Anrede Du.
 - Mobile first (Handy), Design hell mit Gold, schmale feine Linien, Cormorant Garamond + Inter.
 - Lokal mit Playwright testen (390 px), dann committen und auf `main` pushen. Zum Anschauen die Live-Adresse im eingebauten Browser öffnen.
 - Das Repository ist öffentlich: **niemals IBANs, PINs, Startcodes, Passwörter, E-Mail-Adressen oder Belegfotos** ins Repo schreiben.
+
+- Chaoten Cash aktualisiert sich am Handy selbst: Bei jeder Änderung in `chaoten-cash/index.html` die Zeile `const BUILD="…"` auf einen neuen Wert setzen (z. B. `b-JJJJMMTT-HHMMSS`), sonst sehen installierte Apps die neue Version erst nach bis zu 10 Minuten.
+- Admin-Dokumentation (Zugänge, Abläufe) liegt in Supabase in der Tabelle `cc_docs`, nicht im Repo. Bei Änderungen an Supabase/Console/GitHub dort mitpflegen.
