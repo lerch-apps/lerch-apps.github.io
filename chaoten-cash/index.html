@@ -271,6 +271,8 @@ nav.bot .bd{position:absolute;top:5px;right:calc(50% - 22px);background:var(--re
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:40;pointer-events:none}
 .top{display:grid;grid-template-columns:36px 1fr 36px;align-items:center}.top .logo{text-align:center}
 .top .dol{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:600;color:var(--gold);letter-spacing:.02em;line-height:1}
+.ghead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.invbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid #CFE5D7;background:#fff;color:#1F7A45;border-radius:999px;padding:7px 12px;font:600 12.5px Inter,sans-serif;margin-bottom:10px;white-space:nowrap;cursor:pointer}.invbtn svg{width:15px;height:15px}
 </style>
 </head>
 <body>
@@ -451,6 +453,7 @@ function DemoAPI(){
       if(!ok)D.payments=D.payments.filter(x=>x!==p);else{if(!p){p={id:uid(),bill_id:bid,debtor,creditor:b.created_by,amount:c/100,method:method||"bar"};D.payments.push(p)}p.status="bestaetigt";p.amount=c/100;p.method=method||p.method;const mm=D.members.find(m=>m.bill_id===bid&&m.user_id===debtor);if(mm)mm.done=true}
       advance(D,bid);pub()},
     async deleteBill(bid){D.bills=D.bills.filter(b=>b.id!==bid);D.items=D.items.filter(i=>i.bill_id!==bid);D.members=D.members.filter(i=>i.bill_id!==bid);D.claims=D.claims.filter(i=>i.bill_id!==bid);D.payments=D.payments.filter(i=>i.bill_id!==bid);localStorage.removeItem(K+"_img_"+bid);pub()},
+    async markInvited(id){admin();const p=D.profiles.find(x=>x.id===id);if(p)p.invited_at=new Date().toISOString();save()},
     async docs(){admin();return[{title:"Demo",body:"Die Dokumentation mit allen Zugängen ist nur in der echten App sichtbar (sie liegt geschützt in der Datenbank, nicht im öffentlichen Code)."}]},
     async image(bid){return localStorage.getItem(K+"_img_"+bid)||(/^b\d$/.test(bid)?fakeReceipt(D,bid):null)},
     async addMember(f,l){admin();const id=uid();D.profiles.push({id,first_name:f,last_name:l,is_admin:false,active:true,must_setup:true,iban:null});pub();return{id,code:code()}},
@@ -495,6 +498,7 @@ function LiveAPI(){
       if(data.error)throw new Error(data.error);return data},
     createBill:d=>after(rpc("cc_create_bill",{p:d})),
     docs:()=>rpc("cc_admin_docs"),
+    markInvited:id=>rpc("cc_admin_mark_invited",{p_id:id}),
     async setClaim(iid,units,user){const m=S.me.id,u=user||m;const it=S.items.find(i=>i.id===iid);
       S.claims=S.claims.filter(c=>!(c.item_id===iid&&c.user_id===u));if(units>0)S.claims.push({item_id:iid,bill_id:it.bill_id,user_id:u,units:isUnit(it)?units:1});render();
       try{await rpc("cc_set_claim",{p_item:iid,p_units:units,p_user:user||null})}finally{await load()}},
@@ -770,8 +774,8 @@ async function startScan(file){let img;try{img=await compress(file)}catch(e){ret
 
 /* ---------- Gruppe & Profil ---------- */
 function pageGroup(){const A=S.me.is_admin,L=activeMembers();
-  return`${header()}<div class="eyebrow">${L.length} Mitglieder</div><h1 style="margin:4px 0 6px">Die Chaoten</h1><p class="muted" style="font-size:13px;margin-bottom:14px">Tippe auf „IBAN“, um sie für die Bank-App zu kopieren.</p>
-  <div class="mlist">${L.map(p=>`<div class="mrow" ${A?`data-act="member" data-id="${p.id}" style="cursor:pointer"`:""}><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}${p.is_admin?'<span class="badge">Admin</span>':""}${p.must_setup?'<span class="badge red">noch nicht angemeldet</span>':""}</div><div class="ib">${p.iban?esc(ibanFmt(p.iban)):"keine IBAN hinterlegt"}</div></div><div class="mbtns">${p.phone?`<button class="copy wab" data-act="wachat" data-p="${esc(p.phone)}" aria-label="WhatsApp">${IC.wa}</button>`:`<button class="copy wab off" data-act="nophone" data-n="${esc(p.first_name)}" aria-label="WhatsApp">${IC.wa}</button>`}${p.iban?`<button class="copy" data-act="copy" data-v="${esc(ibanClean(p.iban))}" data-l="IBAN">${IC.copy} IBAN</button>`:`<button class="copy off" data-act="noiban" data-n="${esc(p.first_name)}">${IC.copy} IBAN</button>`}</div></div>`).join("")}</div>
+  return`${header()}<div class="ghead"><div><div class="eyebrow">${L.length} Mitglieder</div><h1 style="margin:4px 0 6px">Die Chaoten</h1></div>${A?`<button class="invbtn" data-act="invite">${IC.wa} Gruppe einladen</button>`:""}</div><p class="muted" style="font-size:13px;margin-bottom:14px">Tippe auf „IBAN“, um sie für die Bank-App zu kopieren.</p>
+  <div class="mlist">${L.map(p=>`<div class="mrow" ${A?`data-act="member" data-id="${p.id}" style="cursor:pointer"`:""}><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}${p.is_admin?'<span class="badge">Admin</span>':""}${p.must_setup?(p.invited_at?'<span class="badge">eingeladen</span>':'<span class="badge red">noch nicht angemeldet</span>'):""}</div><div class="ib">${p.iban?esc(ibanFmt(p.iban)):"keine IBAN hinterlegt"}</div></div><div class="mbtns">${p.phone?`<button class="copy wab" data-act="wachat" data-p="${esc(p.phone)}" aria-label="WhatsApp">${IC.wa}</button>`:`<button class="copy wab off" data-act="nophone" data-n="${esc(p.first_name)}" aria-label="WhatsApp">${IC.wa}</button>`}${p.iban?`<button class="copy" data-act="copy" data-v="${esc(ibanClean(p.iban))}" data-l="IBAN">${IC.copy} IBAN</button>`:`<button class="copy off" data-act="noiban" data-n="${esc(p.first_name)}">${IC.copy} IBAN</button>`}</div></div>`).join("")}</div>
   ${A?`<div class="stack" style="margin-top:16px"><button class="btn dark" data-act="addmember">+ Mitglied hinzufügen</button><a class="btn" href="#/dokumente">Dokumente</a></div><p class="hint">Als Administrator tippst du auf ein Mitglied, um den Namen zu ändern, einen neuen Startcode zu schicken oder es zu entfernen.</p>`:""}`}
 function pageProfile(){const me=S.me;
   return`${header()}<div class="eyebrow">Mein Profil</div><h1 style="margin:4px 0 16px">${esc(me.first_name)} ${esc(me.last_name)}</h1>
@@ -806,8 +810,33 @@ function assignSheet(iid){const it=S.items.find(i=>i.id===iid);const b=S.bills.f
   sheet(`<h3>${esc(it.name)}</h3><p class="muted" style="font-size:13px;margin-bottom:8px">${eur(cents(it.amount))} · Wer hatte das? Mehrere = wird geteilt.</p>
   ${I.mem.map(m=>`<div class="toggle" data-act="asg" data-id="${iid}" data-u="${m.user_id}"><span>${esc(m.user_id===S.me.id?"Ich":full(m.user_id))}</span><span class="chk ${cl.includes(m.user_id)?"on tick":""}"></span></div>`).join("")}
   <button class="btn dark" style="margin-top:16px" data-act="closesheet">Fertig</button>`)}
+function inviteText(name,code,registered){const me=S.me.first_name;
+  return`Hallo${name?" "+name:" ihr Chaoten"}! Ab jetzt teilen wir Rechnungen mit unserer App *Chaoten Cash*: Rechnung scannen, jeder tippt an, was er hatte – fertig.
+
+*1. Link öffnen*
+${APP_URL}
+
+*2. Als App aufs Handy legen*
+• iPhone: unten auf „Teilen“ (Quadrat mit Pfeil) → „Zum Home-Bildschirm“ → „Hinzufügen“
+• Firefox/Chrome am iPhone: Menü bzw. Teilen → „Zum Home-Bildschirm“
+• Android: oben rechts ⋮ → „Zum Startbildschirm hinzufügen“ bzw. „App installieren“
+Dann die App über das neue Symbol öffnen.
+
+*3. Anmelden*
+${registered?"Deinen Namen wählen und mit deiner PIN anmelden.":code?`Deinen Namen wählen und den Startcode eingeben: *${code}*\nDanach legst du deine eigene PIN fest und trägst deine IBAN ein, damit man dir Geld überweisen kann.`:"Deinen Namen wählen und den Startcode eingeben – den schicke ich dir persönlich. Danach legst du deine eigene PIN fest und trägst deine IBAN ein."}
+
+Liebe Grüße, ${me}`}
+const INVITED=new Set();
+function invDate(p){const d=p.invited_at||(INVITED.has(p.id)?new Date().toISOString():null);return d?new Date(d).toLocaleDateString("de-AT",{day:"numeric",month:"numeric"}):""}
+function inviteSheet(){const L=activeMembers().filter(p=>p.id!==S.me.id);
+  sheet(`<h3>Gruppe einladen</h3><p class="muted" style="font-size:13px;margin-bottom:14px">Jede Person bekommt per WhatsApp den Link, die Anleitung zum Installieren und – wenn sie noch nicht angemeldet ist – ihren persönlichen Startcode. WhatsApp öffnet sich mit fertigem Text, du tippst nur auf Senden und kommst zurück.</p>
+  <div class="mlist">${L.map(p=>{const d=invDate(p);return`<div class="mrow"><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14px">${esc(p.first_name)} ${esc(p.last_name)}</div><div class="ib" style="font-family:Inter,sans-serif;${d?"color:var(--green)":""}">${d?`✓ eingeladen am ${d}`:p.must_setup?"noch nicht eingeladen":"bereits angemeldet"}</div></div><div class="mbtns">${p.phone?`<button class="copy wab" data-act="invone" data-id="${p.id}">${IC.wa} ${d?"Nochmals":p.must_setup?"Einladen":"Erinnern"}</button>`:`<span class="muted" style="font-size:12px">keine Nummer</span>`}</div></div>`}).join("")}</div>
+  <p class="hint">„Einladen“ erzeugt einen neuen Startcode und schickt ihn mit. Wer schon angemeldet ist, bekommt nur Link und Anleitung – die PIN bleibt gleich.</p>
+  <div class="eyebrow" style="margin:18px 0 8px">Oder: an alle auf einmal</div>
+  <button class="btn" data-act="wa" data-v="${esc(inviteText("",""))}">${IC.wa} In der WhatsApp-Gruppe teilen (ohne Startcodes)</button>
+  <button class="btn" data-act="closesheet" style="margin-top:10px">Schließen</button>`)}
 function codeSheet(id,code){const p=P(id),name=p?p.first_name:"";
-  const msg=`Hallo ${name}! Hier ist dein Zugang zu Chaoten Cash, unserer App zum Aufteilen von Rechnungen:\n${APP_URL}\n\n1. Link öffnen und deinen Namen wählen\n2. Startcode eingeben: ${code}\n3. Eigene PIN und IBAN festlegen\n\nTipp: Danach die Seite zum Startbildschirm hinzufügen.`;
+  const msg=inviteText(name,code);
   sheet(`<h3>Startcode für ${esc(name)}</h3><p class="muted" style="font-size:13px">Gilt nur für die erste Anmeldung. Danach legt ${esc(name)} eine eigene PIN fest.</p><div class="code">${esc(code)}</div>
   <div class="stack"><button class="btn green" data-act="wa" data-v="${esc(msg)}" data-p="${esc(p?.phone||"")}">${IC.wa} Per WhatsApp schicken</button><button class="btn" data-act="copy" data-v="${esc(msg)}" data-l="Nachricht">${IC.copy} Nachricht kopieren</button><button class="btn" data-act="closesheet">Schließen</button></div>`)}
 function memberSheet(id){const p=P(id),self=id===S.me.id;
@@ -914,6 +943,10 @@ const ACT={
   share(){wa(`Hier ist unsere App zum Aufteilen von Rechnungen: ${APP_URL}`)},
   demoreset(){if(confirm("Alle Demo-Daten auf diesem Gerät zurücksetzen?"))API.reset()},
   member(el){if(el.closest("[data-act]")!==el)return;memberSheet(el.dataset.id)},
+  invite(){inviteSheet()},
+  async invone(el){const p=P(el.dataset.id);if(!p)return;let msg;
+    if(p.must_setup){const c=await API.resetCode(p.id);msg=inviteText(p.first_name,c)}else msg=inviteText(p.first_name,"",true);
+    INVITED.add(p.id);openWA(p.phone,msg);API.markInvited(p.id).catch(()=>{});setTimeout(inviteSheet,400)},
   noiban(el){toast(`${el.dataset.n} hat noch keine IBAN – die trägt man beim ersten Anmelden selbst ein.`)},
   nophone(el){toast(`Für ${el.dataset.n} ist keine Handynummer hinterlegt.`)},
   addmember(){sheet(`<h3>Mitglied hinzufügen</h3><label class="field" style="margin-top:12px"><span>Vorname</span><input class="inp" id="mf"></label><label class="field"><span>Nachname</span><input class="inp" id="ml"></label><button class="btn dark" data-act="createmember">Anlegen und Startcode erzeugen</button>`)},
