@@ -156,6 +156,12 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .hrow .amt.grey{color:var(--ink2);text-align:right}.hrow .amtnote{display:block;font-size:11px;font-weight:500;color:var(--red);text-align:right}
 .hnone{padding:13px 16px;border-top:1px solid var(--line2);font-size:13px;color:var(--muted)}
 .tipbtn{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--gold);border:1px solid var(--gold-l);border-radius:12px;padding:3px 9px;background:#fff}
+.myshare{flex:none;text-align:right;line-height:1.15}
+.myshare span{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.myshare b{font-size:18px;font-variant-numeric:tabular-nums}
+.item.rsel{background:#F2FAF5}.chk.bell{background:var(--green);border-color:var(--green);color:#fff}
+.rembar{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom));margin-top:12px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #CFE5D7;border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.08);z-index:5}
+.rembar span{margin-right:auto;font-size:13.5px}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -251,7 +257,7 @@ const CONFIG={supabaseUrl:"",supabaseKey:""};
 const DEMO=!CONFIG.supabaseUrl||/[?&]demo\b/.test(location.search);
 const APP_URL=location.origin+location.pathname+(DEMO&&CONFIG.supabaseUrl?"?demo":"");
 let S={me:null,profiles:[],bills:[],members:[],items:[],claims:[],payments:[]};
-let API=null,READY=false,LOGIN_NAMES=[],draft=null,FATAL="",SHOW_TAKEN=true,TISCH_P=null;const IMG_CACHE={};
+let API=null,READY=false,LOGIN_NAMES=[],draft=null,FATAL="",SHOW_TAKEN=true,TISCH_P=null;const REM=new Set();const IMG_CACHE={};
 
 /* ---------- Hilfsfunktionen ---------- */
 const $=s=>document.querySelector(s);
@@ -277,7 +283,9 @@ const ini=id=>{const p=P(id);return p?((p.first_name||"")[0]||"")+((p.last_name|
 const activeMembers=()=>S.profiles.filter(p=>p.active).sort((a,b)=>(a.last_name+" "+a.first_name).localeCompare(b.last_name+" "+b.first_name,"de"));
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2600)}
 async function copy(text,label){try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}toast((label||"Text")+" kopiert")}
-function wa(text){window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank")}
+function normPhone(x){let s=String(x||"").trim().replace(/[^\d+]/g,"");if(!s)return"";if(s.startsWith("+"))s=s.slice(1);else if(s.startsWith("00"))s=s.slice(2);else if(s.startsWith("0"))s="43"+s.slice(1);return s.replace(/\D/g,"")}
+const phoneFmt=s=>s?"+"+s.replace(/^(\d{2})(\d{3,4})(\d+)$/,"$1 $2 $3"):"";
+function wa(text,phone){window.open("https://wa.me/"+(phone?normPhone(phone):"")+"?text="+encodeURIComponent(text),"_blank")}
 async function run(fn){try{return await fn()}catch(e){console.error(e);toast(e.message||"Das hat nicht geklappt.");}}
 
 const IC={
@@ -289,6 +297,7 @@ users:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="curre
 back:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg>',
 copy:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
 wa:'<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.4-.3z"/></svg>',
+bell:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
 qr:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h3v3h-3zM20.5 14v6.5H17M14 20.5h.01"/></svg>',
 img:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 16l-5-5-8 8.5"/></svg>'
 };
@@ -374,7 +383,8 @@ function DemoAPI(){
     async loginNames(){return D.profiles.filter(p=>p.active).sort((a,b)=>a.first_name.localeCompare(b.first_name,"de")).map(p=>({id:p.id,label:`${p.first_name} ${p.last_name}`}))},
     async login(id){meId=id;localStorage.setItem(K+"_me",id);pub()},
     async logout(){meId="";localStorage.removeItem(K+"_me");pub()},
-    async setup(pin,iban){const p=D.profiles.find(x=>x.id===me());p.must_setup=false;if(iban)p.iban=ibanClean(iban);pub()},
+    async setup(pin,iban,phone){const p=D.profiles.find(x=>x.id===me());p.must_setup=false;if(iban)p.iban=ibanClean(iban);if(phone)p.phone=phone;pub()},
+    async setPhone(ph){D.profiles.find(x=>x.id===me()).phone=ph||null;pub()},
     async setIban(iban){D.profiles.find(x=>x.id===me()).iban=ibanClean(iban)||null;pub()},
     async changePin(){toast("In der Demo gibt es keine PIN.")},
     async scan(){await new Promise(r=>setTimeout(r,1700));return JSON.parse(JSON.stringify(SAMPLE))},
@@ -405,7 +415,7 @@ function DemoAPI(){
     async deleteBill(bid){D.bills=D.bills.filter(b=>b.id!==bid);D.items=D.items.filter(i=>i.bill_id!==bid);D.members=D.members.filter(i=>i.bill_id!==bid);D.claims=D.claims.filter(i=>i.bill_id!==bid);D.payments=D.payments.filter(i=>i.bill_id!==bid);localStorage.removeItem(K+"_img_"+bid);pub()},
     async image(bid){return localStorage.getItem(K+"_img_"+bid)||(/^b\d$/.test(bid)?fakeReceipt(D,bid):null)},
     async addMember(f,l){admin();const id=uid();D.profiles.push({id,first_name:f,last_name:l,is_admin:false,active:true,must_setup:true,iban:null});pub();return{id,code:code()}},
-    async renameMember(id,f,l){admin();Object.assign(D.profiles.find(p=>p.id===id),{first_name:f,last_name:l});pub()},
+    async renameMember(id,f,l,ph){admin();Object.assign(D.profiles.find(p=>p.id===id),{first_name:f,last_name:l,phone:ph||null});pub()},
     async resetCode(id){admin();D.profiles.find(p=>p.id===id).must_setup=true;pub();return code()},
     async removeMember(id){admin();if(id===me())throw new Error("Du kannst dich nicht selbst entfernen.");D.profiles.find(p=>p.id===id).active=false;pub()},
     async setAdmin(id,v){admin();if(!v&&D.profiles.filter(p=>p.active&&p.is_admin).length<2)throw new Error("Es muss mindestens einen Administrator geben.");D.profiles.find(p=>p.id===id).is_admin=v;pub()},
@@ -435,7 +445,8 @@ function LiveAPI(){
     async loginNames(){return LOGIN_NAMES},
     login:(id,pin)=>after(rpc("cc_login",{p_id:id,p_pin:pin})),
     logout:()=>after(rpc("cc_logout")),
-    setup:(pin,iban)=>after(rpc("cc_setup",{p_pin:pin,p_iban:iban||""})),
+    setup:(pin,iban,phone)=>after(rpc("cc_setup",{p_pin:pin,p_iban:iban||"",p_phone:phone||""})),
+    setPhone:ph=>after(rpc("cc_set_phone",{p_phone:ph||""})),
     setIban:iban=>after(rpc("cc_set_iban",{p_iban:iban||""})),
     changePin:(o,n)=>rpc("cc_change_pin",{p_old:o,p_new:n}),
     async scanIban(dataUrl){const{data,error}=await sb.functions.invoke("scan",{body:{image:dataUrl.split(",")[1],mediaType:"image/jpeg",mode:"iban"}});
@@ -454,7 +465,7 @@ function LiveAPI(){
     deleteBill:b=>after(rpc("cc_delete_bill",{p_bill:b})),
     async image(b){const{data,error}=await sb.from("bill_images").select("data").eq("bill_id",b).maybeSingle();if(error)throw new Error(error.message);return data?.data},
     addMember:(f,l)=>after(rpc("cc_admin_add",{p_first:f,p_last:l})),
-    renameMember:(id,f,l)=>after(rpc("cc_admin_rename",{p_id:id,p_first:f,p_last:l})),
+    renameMember:(id,f,l,ph)=>after(rpc("cc_admin_rename",{p_id:id,p_first:f,p_last:l,p_phone:ph||""})),
     resetCode:id=>after(rpc("cc_admin_reset_code",{p_id:id})),
     removeMember:id=>after(rpc("cc_admin_remove",{p_id:id})),
     setAdmin:(id,v)=>after(rpc("cc_admin_set_admin",{p_id:id,p_val:v}))
@@ -503,6 +514,7 @@ function renderSetup(){const me=S.me,needIban=!me.is_admin;
   ${DEMO?"":`<label class="field"><span>Deine neue PIN (4 bis 8 Ziffern)</span><input class="inp" id="spin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></label>
   <label class="field"><span>PIN wiederholen</span><input class="inp" id="spin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></label>`}
   <label class="field"><span>Deine IBAN${needIban?"":" (empfohlen)"}</span><input class="inp" id="siban" placeholder="AT.. .... .... .... ...." autocomplete="off" autocapitalize="characters" value="${esc(ibanFmt(me.iban))}"></label><div style="margin:-4px 0 14px">${ibanScanBtn("siban")}</div>
+  <label class="field"><span>Deine Handynummer (für WhatsApp-Erinnerungen)</span><input class="inp" id="sphone" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(me.phone?"+"+me.phone:"")}"></label>
   <div class="note">Deine IBAN wird nur angezeigt, damit die anderen sie mit einem Tipp kopieren und in ihre Bank-App einfügen können. Sie ist mit keinem Konto verknüpft, es wird nichts automatisch abgebucht.</div>
   <button class="btn dark" data-act="setup">Speichern und loslegen</button>
   <p class="hint center"><span class="linkbtn" data-act="logout">Abmelden</span></p></div>`}
@@ -568,6 +580,8 @@ function pageOpen(){const me=S.me.id,L=sortBills(S.bills.filter(b=>b.status!=="b
   if(rest.length)h+=sec("grey","Sonstige","Laufende Rechnungen der Gruppe",rest.length)+rest.map(([b,I])=>{const d=I.debts.find(x=>x.user===S.me.id);return card(b,I,"grey",d&&d.pay?"Deine Zahlung wird bestätigt":b.status==="auswahl"?"Auswahl läuft":"Zahlung läuft",d?d.cents:null,"",`<span>bezahlt von ${esc(first(b.created_by))}</span>`)}).join("");
   return h}
 function itemRow(b,it,I){const me=S.me.id,cl=claimsOf(S,it.id),C=cents(it.amount),sel=b.status==="auswahl";
+  if(sel&&I.isCreator&&it.kind!=="anteilig"&&!assigned(S,it)){const Q=Number(it.qty),u=isUnit(it),free=u?Q-unitsTaken(S,it):1,on=REM.has(it.id),who=cl.map(c=>`${esc(first(c.user_id))}${u?" "+fq(c.units):""}${settled(S,b.id,c.user_id)?" ✓":""}`).join(" · ");
+    return`<div class="item open ${on?"rsel":""}" data-act="rsel" data-id="${it.id}"><span class="chk ${on?"bell":""}">${on?IC.bell:""}</span><div class="iname">${u?`<span class="qo">${fq(free)}×</span> ${esc(it.name)} <span class="q">(${fq(Q)})</span>`:esc(it.name)}<div class="who">${who?"vergeben: "+who:'<span style="color:var(--red)">noch offen</span>'}</div></div><div class="iamt">${eur(u?Math.round(C*free/Q):C)}${u?`<small>je ${eur(Math.round(C/Q))}</small>`:""}</div></div>`}
   if(it.kind==="anteilig")return`<div class="item ro"><span class="chk auto">%</span><div class="iname">${esc(it.name)}<div class="who">wird anteilig auf alle aufgeteilt</div></div><div class="iamt">${eur(C)}</div></div>`;
   if(isUnit(it)){const Q=Number(it.qty),taken=unitsTaken(S,it),mu=Number(cl.find(c=>c.user_id===me)?.units||0),open=taken<Q;
     const who=cl.map(c=>`${esc(first(c.user_id))} ${fq(c.units)}${settled(S,b.id,c.user_id)?" ✓":""}`).join(" · ");const can=sel&&(I.isMember||I.canManage)&&!(settled(S,b.id,me)&&!I.canManage)&&(open||!!mu||I.canManage);
@@ -578,12 +592,12 @@ function itemRow(b,it,I){const me=S.me.id,cl=claimsOf(S,it.id),C=cents(it.amount
   return`<div class="item ${mine?"me":""} ${open?"open":""} ${can?"":"ro"}" ${can?`data-act="claim" data-id="${it.id}"`:""}><span class="chk ${mine?"on tick":""}"></span>
   <div class="iname">${q}${esc(it.name)}<div class="who ${open?"red":""}">${open?"noch offen":cl.map(c=>esc(first(c.user_id))+(settled(S,b.id,c.user_id)?" ✓":"")).join(" · ")+(cl.length>1?" · geteilt":"")+(lk?" · abgerechnet":"")}</div></div>
   <div class="iamt">${eur(C)}${cl.length>1?`<small>je ${eur(Math.round(C/cl.length))}</small>`:""}</div>
-  ${sel&&I.canManage&&open?`<span class="assign" data-act="assign" data-id="${it.id}">zuweisen</span>`:""}</div>`}
+</div>`}
 
 function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="back" href="#/">${IC.back} Zurück</a><div class="empty">Diese Rechnung gibt es nicht mehr.</div>`;
   const I=info(b),me=S.me.id,cr=P(b.created_by),sel=b.status==="auswahl",zahl=b.status==="zahlung",paid=b.status==="bezahlt";
   const doneN=I.part.filter(u=>I.mem.find(m=>m.user_id===u)?.done).length,assignedN=I.its.length-I.open.length;
-  let h=`<div class="topbar"><a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>${sel&&I.isMember&&!I.myDone&&!I.mine&&!I.isCreator?`<button class="nodabei" data-act="done" data-id="${b.id}" data-v="1">Ich war<br>nicht dabei</button>`:""}</div>
+  let h=`<div class="topbar"><a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>${sel&&I.isMember&&!I.myDone&&!I.mine&&!I.isCreator?`<button class="nodabei" data-act="done" data-id="${b.id}" data-v="1">Ich war<br>nicht dabei</button>`:""}${I.isCreator?`<div class="myshare"><span>Dein Anteil</span><b>${eur(I.mine)}</b></div>`:""}</div>
   <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>
   <div class="meta"><div>${pill(b)}</div><div class="tot">${b.has_image?`<span class="thumb" data-act="img" data-id="${b.id}" title="Beleg ansehen"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><i>${IC.img}</i></span>`:""}<div class="total">${eur(I.sum)}</div></div></div>
   ${b.total!=null&&cents(b.total)!==I.sum?`<div class="sub" style="text-align:right">laut Beleg ${eur(cents(b.total))}</div>`:""}</div>`;
@@ -605,6 +619,7 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
     else h+=`<div class="mine"><div class="eyebrow">Dein Anteil</div><div class="big">${eur(myDebt.cents)}</div><span class="st ${p.status==="bestaetigt"?"green":"grey"}">${p.status==="bestaetigt"?"✓ Zahlung bestätigt":`${p.method==="bar"?"Barzahlung":"Überweisung"} gemeldet – ${esc(first(b.created_by))} bestätigt noch`}</span></div>`}
   else if(sel&&!I.isCreator&&settled(S,b.id,me)){const p=I.debts.find(d=>d.user===me)?.pay;h+=`<div class="mine" style="border-color:#CFE5D7"><div class="eyebrow" style="color:var(--green)">Am Tisch abgerechnet</div><div class="big" style="color:var(--green)">${eur(I.mine)}</div><span class="st green">✓ ${esc(first(b.created_by))} hat deine Zahlung bestätigt (${p&&p.method==="bar"?"bar":"Überweisung"})</span></div>`}
   else if(sel&&I.isMember&&!I.mine&&!I.myDone&&!I.isCreator){}
+  else if(I.isCreator){}
   else if(I.isMember||I.mine){h+=`<div class="mine"><div class="row"><div><div class="eyebrow">${I.isCreator?"Dein eigener Anteil":sel?"Dein Anteil bisher":"Dein Anteil"}</div><div class="big" style="margin-bottom:${sel?10:0}px">${eur(I.mine)}</div></div>${I.isCreator&&!sel?`<div class="r"><div class="sub">Du bekommst</div><div class="amt" style="color:${paid?"var(--green)":"var(--red)"}">${eur(I.debts.reduce((s,d)=>s+d.cents,0))}</div></div>`:""}</div>
     ${sel&&I.isMember?(I.myDone?`<div class="row"><span class="st green">${I.mine?"✓ Du bist fertig":"Du warst nicht dabei"}</span><button class="btn sm" data-act="done" data-id="${b.id}" data-v="0">Wieder bearbeiten</button></div>`:(I.mine?`<button class="btn gold" data-act="done" data-id="${b.id}" data-v="1">Fertig – meine Auswahl ist komplett</button><div class="hint" style="margin-top:8px">Tippe unten alles an, was du hattest. Geteilte Positionen werden automatisch aufgeteilt.</div>`:"")):""}</div>`}
   // Abrechnung
@@ -615,10 +630,11 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
   if(sel){const me2=S.me.id,isMine=it=>S.claims.some(c=>c.item_id===it.id&&c.user_id===me2);
     const auto=I.its.filter(i=>i.kind==="anteilig"),norm=I.its.filter(i=>i.kind!=="anteilig");
     const openL=norm.filter(i=>!assigned(S,i)),mineL=norm.filter(i=>assigned(S,i)&&isMine(i)),takenL=norm.filter(i=>assigned(S,i)&&!isMine(i));
-    h+=`<h2>Noch offen <small>${openL.length?openL.length+" · antippen = meins":""}</small></h2>${openL.length?`<div class="items">${openL.map(it=>itemRow(b,it,I)).join("")}</div>`:'<div class="empty" style="color:var(--green);border-color:#CFE5D7">Alle Positionen sind vergeben.</div>'}`;
+    h+=`<h2>Noch offen <small>${openL.length?openL.length+(I.isCreator?" · antippen = erinnern":" · antippen = meins"):""}</small></h2>${openL.length?`<div class="items">${openL.map(it=>itemRow(b,it,I)).join("")}</div>`:'<div class="empty" style="color:var(--green);border-color:#CFE5D7">Alle Positionen sind vergeben.</div>'}`;
     if(mineL.length)h+=`<h2>Meine Positionen <small>${eur(I.mine)}</small></h2><div class="items">${mineL.map(it=>itemRow(b,it,I)).join("")}</div>`;
     if(takenL.length||auto.length)h+=`<div class="takenhead" data-act="taken"><span>Bereits vergeben (${takenL.length+auto.length})</span><span class="linkbtn">${SHOW_TAKEN?"ausblenden":"anzeigen"}</span></div>${SHOW_TAKEN?`<div class="items dimlist">${[...takenL,...auto].map(it=>itemRow(b,it,I)).join("")}</div>`:""}`}
   else h+=`<h2>Positionen <small>${I.mine?"deine sind markiert":""}</small></h2><div class="items">${I.its.map(it=>itemRow(b,it,I)).join("")||'<div class="empty">Keine Positionen</div>'}</div>`;
+  if(sel&&I.isCreator&&I.open.length)h+=REM.size?`<div class="rembar"><span><b>${REM.size}</b> ausgewählt</span><button class="btn sm" data-act="remclear">Aufheben</button><button class="btn sm green" data-act="remsheet" data-id="${b.id}">${IC.wa} Erinnern</button></div>`:`<p class="hint">Tippe offene Positionen an, um jemanden per WhatsApp daran zu erinnern.</p>`;
   // Aktionen
   const acts=[];
   if(I.canManage&&!paid)acts.push(`<button class="btn" data-act="remind" data-id="${b.id}">${IC.wa} Gruppe per WhatsApp erinnern</button>`);
@@ -717,7 +733,8 @@ function pageGroup(){const A=S.me.is_admin,L=activeMembers();
 function pageProfile(){const me=S.me;
   return`${header()}<div class="eyebrow">Mein Profil</div><h1 style="margin:4px 0 16px">${esc(me.first_name)} ${esc(me.last_name)}</h1>
   <div class="field"><span>Meine IBAN</span>${me.iban?`<div class="ibanbox"><code>${esc(ibanFmt(me.iban))}</code><button class="copy" data-act="copy" data-v="${esc(ibanClean(me.iban))}" data-l="IBAN">${IC.copy}</button></div>`:'<div class="note red">Noch keine IBAN hinterlegt.</div>'}</div>
-  <div class="stack"><button class="btn" data-act="editiban">IBAN ändern</button>${DEMO?"":'<button class="btn" data-act="editpin">PIN ändern</button>'}</div>
+  <div class="field"><span>Meine Handynummer (für WhatsApp-Erinnerungen)</span>${me.phone?`<div class="ibanbox"><code>${esc(phoneFmt(me.phone))}</code></div>`:'<div class="note">Noch keine Handynummer hinterlegt.</div>'}</div>
+  <div class="stack"><button class="btn" data-act="editphone">Handynummer ${me.phone?"ändern":"eintragen"}</button><button class="btn" data-act="editiban">IBAN ändern</button>${DEMO?"":'<button class="btn" data-act="editpin">PIN ändern</button>'}</div>
   <h2>Als App installieren</h2>
   <ol class="steps"><li><b>Handy, Firefox:</b> Menü ⋮ → „Zum Startbildschirm hinzufügen“.</li><li><b>iPhone, Safari:</b> Teilen-Symbol → „Zum Home-Bildschirm“.</li><li><b>Android, Chrome:</b> Menü ⋮ → „App installieren“.</li><li><b>Mac, Chrome:</b> Menü ⋮ → „Streamen, speichern und teilen“ → „Seite als App installieren“.</li></ol>
   <div class="stack" style="margin-top:22px"><button class="btn" data-act="share">${IC.wa} App-Link an Freunde schicken</button><button class="btn redl" data-act="logout">Abmelden</button>${DEMO?'<button class="btn" data-act="demoreset">Demo zurücksetzen</button>':""}</div>
@@ -740,11 +757,12 @@ function assignSheet(iid){const it=S.items.find(i=>i.id===iid);const b=S.bills.f
 function codeSheet(id,code){const p=P(id),name=p?p.first_name:"";
   const msg=`Hallo ${name}! Hier ist dein Zugang zu Chaoten Cash, unserer App zum Aufteilen von Rechnungen:\n${APP_URL}\n\n1. Link öffnen und deinen Namen wählen\n2. Startcode eingeben: ${code}\n3. Eigene PIN und IBAN festlegen\n\nTipp: Danach die Seite zum Startbildschirm hinzufügen.`;
   sheet(`<h3>Startcode für ${esc(name)}</h3><p class="muted" style="font-size:13px">Gilt nur für die erste Anmeldung. Danach legt ${esc(name)} eine eigene PIN fest.</p><div class="code">${esc(code)}</div>
-  <div class="stack"><button class="btn green" data-act="wa" data-v="${esc(msg)}">${IC.wa} Per WhatsApp schicken</button><button class="btn" data-act="copy" data-v="${esc(msg)}" data-l="Nachricht">${IC.copy} Nachricht kopieren</button><button class="btn" data-act="closesheet">Schließen</button></div>`)}
+  <div class="stack"><button class="btn green" data-act="wa" data-v="${esc(msg)}" data-p="${esc(p?.phone||"")}">${IC.wa} Per WhatsApp schicken</button><button class="btn" data-act="copy" data-v="${esc(msg)}" data-l="Nachricht">${IC.copy} Nachricht kopieren</button><button class="btn" data-act="closesheet">Schließen</button></div>`)}
 function memberSheet(id){const p=P(id),self=id===S.me.id;
   sheet(`<h3>${esc(p.first_name)} ${esc(p.last_name)}</h3><p class="muted" style="font-size:13px;margin-bottom:14px">${p.must_setup?"Hat sich noch nicht angemeldet.":"Angemeldet"}${p.iban?" · IBAN hinterlegt":" · keine IBAN"}</p>
   <label class="field"><span>Vorname</span><input class="inp" id="mf" value="${esc(p.first_name)}"></label><label class="field"><span>Nachname</span><input class="inp" id="ml" value="${esc(p.last_name)}"></label>
-  <div class="stack"><button class="btn dark" data-act="rename" data-id="${id}">Namen speichern</button>
+  <label class="field"><span>Handynummer</span><input class="inp" id="mp" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(p.phone?"+"+p.phone:"")}"></label>
+  <div class="stack"><button class="btn dark" data-act="rename" data-id="${id}">Speichern</button>
   <button class="btn" data-act="newcode" data-id="${id}">Neuen Startcode erzeugen</button>
   ${self?"":`<button class="btn" data-act="mkadmin" data-id="${id}" data-v="${p.is_admin?0:1}">${p.is_admin?"Admin-Rechte entfernen":"Zum Administrator machen"}</button><button class="btn redl" data-act="rmmember" data-id="${id}">Aus der Gruppe entfernen</button>`}</div>
   <p class="hint">„Neuer Startcode“ hilft, wenn jemand seine PIN vergessen hat: Die alte PIN gilt dann nicht mehr.</p>`)}
@@ -752,13 +770,25 @@ function memberSheet(id){const p=P(id),self=id===S.me.id;
 /* ---------- Aktionen ---------- */
 const ACT={
   async login(){const id=$("#lname").value;if(!id)return toast("Bitte deinen Namen wählen.");const pin=DEMO?"":$("#lpin").value.trim();if(!DEMO&&!pin)return toast("Bitte PIN oder Startcode eingeben.");await API.login(id,pin);location.hash="#/"},
-  async setup(){const iban=$("#siban").value;
+  async setup(){const iban=$("#siban").value,phone=normPhone($("#sphone").value);
     if(!DEMO){const a=$("#spin1").value.trim(),b=$("#spin2").value.trim();if(!/^\d{4,8}$/.test(a))return toast("Die PIN braucht 4 bis 8 Ziffern.");if(a!==b)return toast("Die beiden PINs stimmen nicht überein.");
-      if(iban&&!ibanValid(iban))return $("#siban").classList.add("bad"),toast("Diese IBAN stimmt nicht. Bitte prüfen.");if(!S.me.is_admin&&!iban)return toast("Bitte deine IBAN eingeben.");return API.setup(a,ibanClean(iban))}
-    if(iban&&!ibanValid(iban))return toast("Diese IBAN stimmt nicht. Bitte prüfen.");if(!S.me.is_admin&&!iban)return toast("Bitte deine IBAN eingeben.");await API.setup("",ibanClean(iban))},
+      if(iban&&!ibanValid(iban))return $("#siban").classList.add("bad"),toast("Diese IBAN stimmt nicht. Bitte prüfen.");if(!S.me.is_admin&&!iban)return toast("Bitte deine IBAN eingeben.");return API.setup(a,ibanClean(iban),phone)}
+    if(iban&&!ibanValid(iban))return toast("Diese IBAN stimmt nicht. Bitte prüfen.");if(!S.me.is_admin&&!iban)return toast("Bitte deine IBAN eingeben.");await API.setup("",ibanClean(iban),phone)},
   async logout(){closeSheet();await API.logout();location.hash="#/"},
   copy(el){copy(el.dataset.v,el.dataset.l)},
-  wa(el){wa(el.dataset.v)},
+  wa(el){wa(el.dataset.v,el.dataset.p)},
+  editphone(){sheet(`<h3>Handynummer</h3><p class="muted" style="font-size:13px">Damit dich die anderen per WhatsApp an offene Positionen erinnern können.</p><label class="field" style="margin-top:12px"><span>Handynummer</span><input class="inp" id="ephone" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(S.me.phone?"+"+S.me.phone:"")}"></label><button class="btn dark" data-act="savephone">Speichern</button>`)},
+  async savephone(){const ph=normPhone($("#ephone").value);if(ph&&ph.length<9)return toast("Bitte die Nummer prüfen.");await API.setPhone(ph);closeSheet();toast("Handynummer gespeichert")},
+  rsel(el){const id=el.dataset.id;REM.has(id)?REM.delete(id):REM.add(id);render()},
+  remclear(){REM.clear();render()},
+  remsheet(el){const b=S.bills.find(x=>x.id===el.dataset.id);const L=activeMembers().filter(p=>p.id!==b.created_by&&!settled(S,b.id,p.id));
+    sheet(`<h3>Wen erinnern?</h3><p class="muted" style="font-size:13px;margin-bottom:6px">${[...REM].map(id=>esc(S.items.find(i=>i.id===id)?.name||"")).join(", ")}</p>
+    <div class="mlist" style="margin-top:10px">${L.map(p=>`<div class="mrow" data-act="remto" data-id="${b.id}" data-u="${p.id}" style="cursor:pointer"><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}</div><div class="sub">${p.phone?esc(phoneFmt(p.phone)):"keine Nummer – Kontakt in WhatsApp wählen"}</div></div><span style="color:${p.phone?"var(--green)":"var(--muted)"}">${IC.wa}</span></div>`).join("")}</div>
+    <div class="stack" style="margin-top:14px"><button class="btn" data-act="remmine" data-id="${b.id}">Das war meins</button><button class="btn" data-act="closesheet">Abbrechen</button></div>`)},
+  remto(el){const b=S.bills.find(x=>x.id===el.dataset.id),p=P(el.dataset.u);
+    const lines=[...REM].map(id=>{const it=S.items.find(i=>i.id===id);if(!it)return"";const Q=Number(it.qty),u=isUnit(it),free=u?Q-unitsTaken(S,it):1,C=cents(it.amount);return`– ${u?fq(free)+"× ":""}${it.name} (${eur(u?Math.round(C*free/Q):C)})`}).filter(Boolean).join("\n");
+    wa(`Hallo ${p.first_name}! Bei „${b.merchant}“ ist noch offen:\n${lines}\nWar etwas davon deins? Bitte in Chaoten Cash antippen:\n${APP_URL}#/r/${b.id}`,p.phone);closeSheet();REM.clear();render()},
+  async remmine(el){for(const id of [...REM]){const it=S.items.find(i=>i.id===id);if(!it)continue;const n=isUnit(it)?Number(it.qty)-unitsTaken(S,it)+Number(claimsOf(S,id).find(c=>c.user_id===S.me.id)?.units||0):1;await API.setClaim(id,n)}REM.clear();closeSheet();render();toast("Als deine Positionen übernommen")},
   closesheet(){closeSheet()},
   manual(el,e){e.preventDefault();draft=newDraft("review");draft.items.push({name:"",qty:"1",amount:"",kind:"normal"});location.hash="#/neu";render()},
   cancelnew(el,e){e.preventDefault();if(draft&&draft.items.length&&draft.stage==="review"&&!confirm("Rechnung verwerfen?"))return;draft=null;location.hash="#/"},
@@ -821,7 +851,7 @@ const ACT={
   member(el){if(el.closest("[data-act]")!==el)return;memberSheet(el.dataset.id)},
   addmember(){sheet(`<h3>Mitglied hinzufügen</h3><label class="field" style="margin-top:12px"><span>Vorname</span><input class="inp" id="mf"></label><label class="field"><span>Nachname</span><input class="inp" id="ml"></label><button class="btn dark" data-act="createmember">Anlegen und Startcode erzeugen</button>`)},
   async createmember(){const f=$("#mf").value.trim(),l=$("#ml").value.trim();if(!f)return toast("Bitte einen Vornamen eingeben.");const r=await API.addMember(f,l);codeSheet(r.id,r.code)},
-  async rename(el){const f=$("#mf").value.trim(),l=$("#ml").value.trim();if(!f)return toast("Bitte einen Vornamen eingeben.");await API.renameMember(el.dataset.id,f,l);closeSheet();toast("Gespeichert")},
+  async rename(el){const f=$("#mf").value.trim(),l=$("#ml").value.trim();if(!f)return toast("Bitte einen Vornamen eingeben.");await API.renameMember(el.dataset.id,f,l,normPhone($("#mp").value));closeSheet();toast("Gespeichert")},
   async newcode(el){if(!confirm("Neuen Startcode erzeugen? Die bisherige PIN gilt dann nicht mehr."))return;const c=await API.resetCode(el.dataset.id);codeSheet(el.dataset.id,c)},
   async mkadmin(el){await API.setAdmin(el.dataset.id,el.dataset.v==="1");closeSheet();toast("Gespeichert")},
   async rmmember(el){const p=P(el.dataset.id);if(!confirm(`${p.first_name} ${p.last_name} wirklich aus der Gruppe entfernen? Bestehende Rechnungen bleiben erhalten.`))return;await API.removeMember(el.dataset.id);closeSheet();toast("Entfernt")}
@@ -836,7 +866,7 @@ document.addEventListener("input",e=>{const t=e.target;if(!draft)return;
   if(t.dataset.d){draft[t.dataset.d]=t.value;if(t.dataset.d==="total")softSum()}
   if(t.dataset.i!=null&&t.dataset.f){draft.items[+t.dataset.i][t.dataset.f]=t.value;if(t.dataset.f==="amount")softSum()}});
 function softSum(){const el=document.querySelector(".sumchk b");if(el)el.textContent=eur(draft.items.reduce((s,i)=>s+cents(num(i.amount)||0),0));const d=$("#diffbox");if(d)d.innerHTML=diffHtml()}
-window.addEventListener("hashchange",()=>{closeSheet();$("#viewer").classList.remove("on");SHOW_TAKEN=true;if(route().page!=="tisch")TISCH_P=null;if(route().page!=="neu")draft=null;render();window.scrollTo(0,0)});
+window.addEventListener("hashchange",()=>{closeSheet();REM.clear();$("#viewer").classList.remove("on");SHOW_TAKEN=true;if(route().page!=="tisch")TISCH_P=null;if(route().page!=="neu")draft=null;render();window.scrollTo(0,0)});
 
 (async()=>{try{API=DEMO?DemoAPI():LiveAPI();await API.init()}catch(e){console.error(e);FATAL=e.message||"Die App konnte nicht starten.";render()}})();
 </script>
