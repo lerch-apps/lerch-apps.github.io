@@ -849,7 +849,7 @@ const ACT={
     el.disabled=true;el.textContent="Wird gesendet …";
     try{const id=await API.createBill({merchant:d.merchant.trim(),date:d.date||null,total:num(d.total),items,members:[...d.members],image:d.image||""});
       const b={merchant:d.merchant.trim()},sum=items.reduce((s,i)=>s+cents(i.amount),0);draft=null;location.hash="#/r/"+id;
-      setTimeout(()=>sheet(`<h3>Rechnung ist drinnen</h3><p class="muted" style="font-size:13.5px;margin-bottom:16px">${none?"Du hattest selbst nichts – die ganze Rechnung ist für die Gruppe offen.":"Deine Positionen sind abgehakt. Die Gruppe sieht jetzt nur noch die offenen Positionen"} – wer dabei war, tippt seine an. Soll die Gruppe Bescheid bekommen?</p>
+      setTimeout(()=>sheet(`<h3>Rechnung ist drinnen</h3><p class="muted" style="font-size:13.5px;margin-bottom:16px">${none?"Du hattest selbst nichts – die ganze Rechnung ist für die Gruppe offen":"Deine Positionen sind abgehakt. Die Gruppe sieht jetzt nur noch die offenen Positionen"} – wer dabei war, tippt seine an. Soll die Gruppe Bescheid bekommen?</p>
         <div class="stack"><button class="btn green" data-act="wa" data-v="${esc(`Neue Rechnung in Chaoten Cash: ${b.merchant} (${eur(sum)}). Bitte tippt eure Positionen an:\n${APP_URL}#/r/${id}`)}">${IC.wa} In der WhatsApp-Gruppe melden</button><button class="btn" data-act="closesheet">Nicht nötig</button></div>`),300)}
     catch(e){el.disabled=false;el.textContent="Nochmals senden";throw e}},
   async claim(el){const it=S.items.find(i=>i.id===el.dataset.id);const mine=S.claims.some(c=>c.item_id===it.id&&c.user_id===S.me.id);await API.setClaim(it.id,mine?0:1)},
