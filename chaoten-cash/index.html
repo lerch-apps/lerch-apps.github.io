@@ -137,7 +137,7 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .paybar .big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .dimrow{opacity:.5}
 .btn.sm.gold{color:#fff}
-.topbar{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:calc(12px + env(safe-area-inset-top)) 0 8px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;min-height:46px;padding:calc(12px + env(safe-area-inset-top)) 0 8px}
 .topbar .back{padding:0!important}
 .demo + .wrap .topbar{padding-top:12px}
 .nodabei{flex:none;padding:6px 14px;border:1.5px solid var(--ink);border-radius:14px;background:#fff;font-size:12.5px;font-weight:600;line-height:1.25;text-align:center}
@@ -156,13 +156,17 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .hrow .amt.grey{color:var(--ink2);text-align:right}.hrow .amtnote{display:block;font-size:11px;font-weight:500;color:var(--red);text-align:right}
 .hnone{padding:13px 16px;border-top:1px solid var(--line2);font-size:13px;color:var(--muted)}
 .tipbtn{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--gold);border:1px solid var(--gold-l);border-radius:12px;padding:3px 9px;background:#fff}
-.myshare{flex:none;display:flex;align-items:center;gap:8px;line-height:1;padding-top:2px}
+.myshare{flex:none;text-align:right;max-width:62%}
+.myshare .msl{display:flex;align-items:center;justify-content:flex-end;gap:8px;line-height:1;min-height:20px}
+.myshare .msi{font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:3px}
+.myshare .msi+.msi{margin-top:0}
 .myshare span{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600}
 .myshare b{font-size:17px;font-variant-numeric:tabular-nums}
 .item.rsel{background:#F2FAF5}.chk.bell{background:var(--green);border-color:var(--green);color:#fff}
 .rembar{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom));margin-top:12px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #CFE5D7;border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.08);z-index:5}
 .rembar span{margin-right:auto;font-size:13.5px}
-.openline{color:var(--red);font-size:13.5px;line-height:1.45;margin-top:6px}
+.openline{color:var(--red);font-size:13px;line-height:1.4}
+.dhead .meta .ml{flex:1;min-width:0;padding-right:12px;align-self:center}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -600,13 +604,10 @@ function itemRow(b,it,I){const me=S.me.id,cl=claimsOf(S,it.id),C=cents(it.amount
 function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="back" href="#/">${IC.back} Zurück</a><div class="empty">Diese Rechnung gibt es nicht mehr.</div>`;
   const I=info(b),me=S.me.id,cr=P(b.created_by),sel=b.status==="auswahl",zahl=b.status==="zahlung",paid=b.status==="bezahlt";
   const doneN=I.part.filter(u=>I.mem.find(m=>m.user_id===u)?.done).length,assignedN=I.its.length-I.open.length;
-  let h=`<div class="topbar"><a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>${sel&&I.isMember&&!I.myDone&&!I.mine&&!I.isCreator?`<button class="nodabei" data-act="done" data-id="${b.id}" data-v="1">Ich war<br>nicht dabei</button>`:""}${I.isCreator?`<div class="myshare"><span>Dein Anteil</span> <b>${eur(I.mine)}</b></div>`:""}</div>
-  <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>${sel&&I.open.length?`<div class="openline">offen: ${I.open.map(i=>esc((isUnit(i)?fq(Number(i.qty)-unitsTaken(S,i))+"× ":"")+i.name)).join(", ")}</div>`:""}
-  <div class="meta"><div>${sel?"":pill(b)}</div><div class="tot">${b.has_image?`<span class="thumb" data-act="img" data-id="${b.id}" title="Beleg ansehen"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><i>${IC.img}</i></span>`:""}<div class="total">${eur(I.sum)}</div></div></div>
+  let h=`<div class="topbar"><a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>${sel&&I.isMember&&!I.myDone&&!I.mine&&!I.isCreator?`<button class="nodabei" data-act="done" data-id="${b.id}" data-v="1">Ich war<br>nicht dabei</button>`:""}${I.isCreator?`<div class="myshare"><div class="msl"><span>Dein Anteil</span> <b>${eur(I.mine)}</b></div>${I.its.filter(i=>i.kind!=="anteilig"&&S.claims.some(c=>c.item_id===i.id&&c.user_id===me)).map(it=>{const n=Number(claimsOf(S,it.id).find(c=>c.user_id===me)?.units||1),u=isUnit(it),C=cents(it.amount),k=claimsOf(S,it.id).length;return`<div class="msi">${u?fq(n)+"× ":""}${esc(it.name)} · ${eur(u?Math.round(C*n/Number(it.qty)):Math.round(C/k))}</div>`}).join("")}</div>`:""}</div>
+  <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>
+  <div class="meta"><div class="ml">${sel?(I.open.length?`<div class="openline">offen: ${I.open.map(i=>esc((isUnit(i)?fq(Number(i.qty)-unitsTaken(S,i))+"× ":"")+i.name)).join(", ")}</div>`:'<div class="openline" style="color:var(--green)">alles vergeben</div>'):pill(b)}</div><div class="tot">${b.has_image?`<span class="thumb" data-act="img" data-id="${b.id}" title="Beleg ansehen"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><i>${IC.img}</i></span>`:""}<div class="total">${eur(I.sum)}</div></div></div>
   ${b.total!=null&&cents(b.total)!==I.sum?`<div class="sub" style="text-align:right">laut Beleg ${eur(cents(b.total))}</div>`:""}</div>`;
-  if(sel&&I.isCreator){const mineTop=I.its.filter(i=>i.kind!=="anteilig"&&S.claims.some(c=>c.item_id===i.id&&c.user_id===me));
-    if(mineTop.length)h+=`<h2 style="margin-top:18px">Meine Positionen <small>${eur(I.mine)}</small></h2><div class="items">${mineTop.map(it=>{const n=Number(claimsOf(S,it.id).find(c=>c.user_id===me)?.units||1),u=isUnit(it),C=cents(it.amount),sh=claimsOf(S,it.id).length;
-      return`<div class="item me ro"><span class="chk on ${u?"":"tick"}">${u?fq(n):""}</span><div class="iname">${u?`<span class="q">${fq(n)}×</span> `:""}${esc(it.name)}${!u&&sh>1?'<div class="who">geteilt</div>':""}</div><div class="iamt">${eur(u?Math.round(C*n/Number(it.qty)):Math.round(C/sh))}</div></div>`}).join("")}</div>`}
   // Status
   if(sel){const pct=I.its.length?Math.round(assignedN/I.its.length*100):0;
     h+=`<div style="margin-top:14px"><div class="row" style="font-size:13px"><span>${assignedN} von ${I.its.length} Positionen vergeben</span><span class="muted">${I.part.length} dabei · ${doneN} fertig</span></div>
