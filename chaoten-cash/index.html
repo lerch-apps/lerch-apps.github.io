@@ -153,6 +153,7 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .hrow{display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid var(--line2)}
 .hrow .amt{margin-left:auto;font-size:15px}.hrow .amt.red{color:var(--red)}.hrow .amt.green{color:var(--green)}
 .hrow .chev{color:var(--gold);font-size:19px;margin-left:2px}
+.hrow .amt.grey{color:var(--ink2);text-align:right}.hrow .amtnote{display:block;font-size:11px;font-weight:500;color:var(--red);text-align:right}
 .hnone{padding:13px 16px;border-top:1px solid var(--line2);font-size:13px;color:var(--muted)}
 .tipbtn{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--gold);border:1px solid var(--gold-l);border-radius:12px;padding:3px 9px;background:#fff}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -463,7 +464,7 @@ function LiveAPI(){
 function route(){const h=(location.hash||"#/").slice(2).split("/");return{page:h[0]||"",arg:h[1]||""}}
 function onData(){READY=true;const r=route();if(r.page==="neu"&&draft&&draft.stage!=="pick")return;render()}
 function header(){return`<header class="top"><div class="logo">Chaoten <b>Cash</b></div><a class="avatar" href="#/profil" aria-label="Profil">${esc(ini(S.me.id))}</a></header>`}
-function nav(page){const H=homeLists(),T=H.dran.length+H.get.reduce((a,e)=>a+(e.conf||0),0);
+function nav(page){const H=homeLists(),T=H.dran.filter(e=>e.owe).length+H.get.reduce((a,e)=>a+(e.conf||0),0);
   const L=[["","Start",IC.home],["rechnungen","Offen",IC.list],["archiv","Archiv",IC.arch],["gruppe","Gruppe",IC.users]];
   const n=$("#nav");n.hidden=false;n.innerHTML=`<div class="in">${L.map(([p,l,i])=>`<a href="#/${p}" class="${page===p?"on":""}">${i}<span>${l}</span>${p===""&&T?`<span class="bd">${T}</span>`:""}</a>`).join("")}</div>`}
 function demoBar(){const el=$("#demobar");if(!DEMO){el.className="";el.innerHTML="";return}
@@ -528,20 +529,22 @@ const sortBills=a=>a.sort((x,y)=>String(y.created_at).localeCompare(String(x.cre
 
 function homeLists(){const me=S.me.id,dran=[],get=[];
   for(const b of sortBills(S.bills.filter(x=>x.status!=="bezahlt"))){const I=info(b),d=I.debts.find(x=>x.user===me);
-    if(b.status==="zahlung"&&d&&!d.pay)dran.push({b,sub:`an ${first(b.created_by)}`,c:d.cents});
-    else if(b.status==="auswahl"&&!I.isCreator&&I.mine&&!I.myDone&&!settled(S,b.id,me))dran.push({b,sub:"Auswahl abschließen",c:I.mine});
     if(I.isCreator){const out=I.debts.filter(x=>x.pay?.status!=="bestaetigt"),c=out.reduce((a,x)=>a+x.cents,0),conf=out.filter(x=>x.pay).length;
-      if(b.status==="auswahl"||out.length)get.push({b,sub:b.status==="auswahl"?`Auswahl läuft · ${I.its.length-I.open.length}/${I.its.length} vergeben`:out.map(x=>first(x.user)).join(", "),c,conf})}}
+      if(b.status==="auswahl"||out.length)get.push({b,sub:[I.open.length?`${I.open.length} Position${I.open.length>1?"en":""} offen`:"",out.length?out.map(x=>first(x.user)).join(", "):""].filter(Boolean).join(" · ")||"Auswahl läuft",c,conf});continue}
+    const openC=I.open.reduce((a,it)=>a+(isUnit(it)?Math.round(cents(it.amount)*(Number(it.qty)-unitsTaken(S,it))/Number(it.qty)):cents(it.amount)),0);
+    if(b.status==="zahlung"&&d&&!d.pay)dran.push({b,sub:`zahlen an ${first(b.created_by)}`,c:d.cents,owe:true});
+    else if(b.status==="auswahl"&&I.open.length)dran.push({b,sub:`${I.open.length} Position${I.open.length>1?"en":""} offen · von ${first(b.created_by)}`+(I.mine&&!I.myDone?` · dein Anteil ${eur(I.mine)}`:""),c:openC,owe:false});
+    else if(b.status==="auswahl"&&I.mine&&!I.myDone&&!settled(S,b.id,me))dran.push({b,sub:"Auswahl abschließen",c:I.mine,owe:true})}
   return{dran,get}}
-function pageHome(){const{dran,get}=homeLists(),sum=a=>a.reduce((x,y)=>x+y.c,0);
-  const row=(e,cls)=>`<a class="hrow" href="#/r/${e.b.id}"><div style="min-width:0"><div class="ttl">${esc(e.b.merchant||"Rechnung")}</div><div class="sub">${esc(e.sub)}${e.conf?` · <b style="color:var(--green)">${e.conf} bestätigen</b>`:""}</div></div><div class="amt ${cls}">${e.c?eur(e.c):""}</div><span class="chev">›</span></a>`;
+function pageHome(){const{dran,get}=homeLists(),sum=a=>a.reduce((x,y)=>x+y.c,0),owe=dran.filter(e=>e.owe).reduce((x,y)=>x+y.c,0);
+  const row=(e,cls)=>`<a class="hrow" href="#/r/${e.b.id}"><div style="min-width:0"><div class="ttl">${esc(e.b.merchant||"Rechnung")}</div><div class="sub">${esc(e.sub)}${e.conf?` · <b style="color:var(--green)">${e.conf} bestätigen</b>`:""}</div></div><div class="amt ${cls}">${e.c?eur(e.c):""}${e.owe===false?'<small class="amtnote">offen</small>':""}</div><span class="chev">›</span></a>`;
   return`${header()}
   <label class="cta"><input type="file" accept="image/*" capture="environment" data-file="1"><span class="ic">${IC.cam}</span><span><span class="t">Neue Rechnung scannen</span></span></label>
   <div class="sublinks"><label class="filebtn"><input type="file" accept="image/*" data-file="1">Foto aus der Galerie</label><a href="#/neu" data-act="manual">Ohne Foto erfassen</a></div>
-  <section class="hbox red"><div class="hhead"><span class="dot"></span><span class="ht">Du bist dran</span><span class="hsum">${eur(sum(dran))}</span></div>
-  ${dran.length?dran.map(e=>row(e,"red")).join(""):'<div class="hnone">Nichts zu zahlen.</div>'}</section>
   <section class="hbox green"><div class="hhead"><span class="dot"></span><span class="ht">Du bekommst Geld</span><span class="hsum">${eur(sum(get))}</span></div>
   ${get.length?get.map(e=>row(e,"green")).join(""):'<div class="hnone">Keine offenen Beträge.</div>'}</section>
+  <section class="hbox red"><div class="hhead"><span class="dot"></span><span class="ht">Du bist dran</span><span class="hsum">${owe?eur(owe):""}</span></div>
+  ${dran.length?dran.map(e=>row(e,e.owe?"red":"grey")).join(""):'<div class="hnone">Keine offenen Rechnungen.</div>'}</section>
   <div class="center" style="margin-top:18px"><a class="linkbtn" href="#/rechnungen">Alle offenen Rechnungen</a></div>`}
 
 function pageList(arch){let L=sortBills(S.bills.filter(b=>arch?b.status==="bezahlt":b.status!=="bezahlt"));
