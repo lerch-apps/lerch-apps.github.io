@@ -120,6 +120,15 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .steprow{display:flex;gap:6px;margin:10px 0 6px}.steprow i{flex:1;height:2px;background:var(--line);border-radius:1px}.steprow i.on{background:var(--gold)}
 .ctl.mini{display:flex;gap:8px}.ctl.mini button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);font-size:19px;color:var(--ink2);background:#fff}.ctl.mini button[disabled]{opacity:.3}
 .mrow.toggle{padding:12px 14px}
+.sechead{display:flex;align-items:center;gap:11px;margin:24px 0 10px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.sechead .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.sechead.red{border-color:#EBCFCB;background:var(--red-bg)}.sechead.red .dot{background:var(--red)}
+.sechead.green{border-color:#CFE5D7;background:var(--green-bg)}.sechead.green .dot{background:var(--green)}
+.sechead.grey .dot{background:#CFCAC0}
+.sechead .st1{font-family:"Cormorant Garamond",serif;font-size:20px;font-weight:600;line-height:1.1}
+.sechead.red .st1{color:var(--red)}.sechead.green .st1{color:var(--green)}
+.sechead .st2{font-size:12px;color:var(--muted)}
+.sechead .n{margin-left:auto;font-weight:600;font-size:13px;min-width:26px;height:26px;border-radius:13px;display:grid;place-items:center;background:#fff;border:1px solid var(--line)}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -272,14 +281,14 @@ function shares(st,bid){const its=st.items.filter(i=>i.bill_id===bid),res={},add
   if(W>0)for(const t of its.filter(i=>i.kind==="anteilig"))alloc(cents(t.amount),ws,W,true).forEach((v,i)=>add(us[i],v));
   return res}
 function advance(st,bid){const b=st.bills.find(x=>x.id===bid);if(!b)return;const its=st.items.filter(i=>i.bill_id===bid);
-  if(b.status==="auswahl"&&its.length&&its.every(i=>assigned(st,i))&&st.members.filter(m=>m.bill_id===bid).every(m=>m.done))b.status="zahlung";
+  if(b.status==="auswahl"&&its.length&&its.every(i=>assigned(st,i))&&st.members.filter(m=>m.bill_id===bid&&st.claims.some(c=>c.bill_id===bid&&c.user_id===m.user_id)).every(m=>m.done))b.status="zahlung";
   if(b.status==="zahlung"){const deb=[...new Set(st.claims.filter(c=>c.bill_id===bid&&c.user_id!==b.created_by).map(c=>c.user_id))];
     if(deb.every(u=>st.payments.some(p=>p.bill_id===bid&&p.debtor===u&&p.status==="bestaetigt"))){b.status="bezahlt";b.paid_at=new Date().toISOString()}}}
 function info(b){const me=S.me.id,its=S.items.filter(i=>i.bill_id===b.id).sort((x,y)=>x.pos-y.pos),sh=shares(S,b.id);
   const mem=S.members.filter(m=>m.bill_id===b.id),pays=S.payments.filter(p=>p.bill_id===b.id);
   const debts=Object.entries(sh).filter(([u,c])=>u!==b.created_by&&c>0).map(([u,c])=>({user:u,cents:c,pay:pays.find(p=>p.debtor===u)})).sort((x,y)=>first(x.user).localeCompare(first(y.user),"de"));
   const sum=its.reduce((s,i)=>s+cents(i.amount),0);const mm=mem.find(m=>m.user_id===me);
-  return{its,sh,mem,debts,sum,open:its.filter(i=>!assigned(S,i)),isMember:!!mm,myDone:!!mm?.done,notDone:mem.filter(m=>!m.done).map(m=>m.user_id),
+  return{its,sh,mem,debts,sum,open:its.filter(i=>!assigned(S,i)),isMember:!!mm,myDone:!!mm?.done,part:[...new Set([b.created_by,...S.claims.filter(c=>c.bill_id===b.id).map(c=>c.user_id)])],notDone:mem.filter(m=>!m.done&&S.claims.some(c=>c.bill_id===b.id&&c.user_id===m.user_id)).map(m=>m.user_id),
     mine:sh[me]||0,isCreator:b.created_by===me,canManage:b.created_by===me||!!S.me.is_admin}}
 function pill(b){return b.status==="bezahlt"?'<span class="pill green">Bezahlt</span>':b.status==="zahlung"?'<span class="pill red">Zahlung offen</span>':'<span class="pill red">Auswahl offen</span>'}
 
@@ -430,7 +439,7 @@ function render(){const app=$("#app");demoBar();
   switch(r.page){
     case"r":html=pageBill(r.arg);break;
     case"neu":html=pageNew();break;
-    case"rechnungen":html=pageList(false);break;
+    case"rechnungen":html=pageOpen();break;
     case"archiv":html=pageList(true);break;
     case"gruppe":html=pageGroup();break;
     case"profil":html=pageProfile();break;
@@ -458,7 +467,7 @@ function renderSetup(){const me=S.me,needIban=!me.is_admin;
 function tasks(){if(!S.me)return[];const me=S.me.id,out=[];
   for(const b of S.bills){if(b.status==="bezahlt")continue;const I=info(b);
     if(b.status==="auswahl"){
-      if(I.isMember&&!I.myDone)out.push({b,cls:"red",t:"Positionen auswählen",s:`${I.isCreator?"Deine Rechnung":first(b.created_by)+"s Rechnung"} · ${b.merchant}`,a:I.mine?eur(I.mine):""});
+      if(I.isMember&&!I.myDone)out.push({b,cls:"red",t:I.mine?"Auswahl abschließen":"Warst du dabei?",s:`${I.isCreator?"Deine Rechnung":first(b.created_by)+"s Rechnung"} · ${b.merchant}`,a:I.mine?eur(I.mine):""});
       else if(I.canManage&&I.open.length&&!I.notDone.length)out.push({b,cls:"red",t:`${I.open.length} Position${I.open.length>1?"en":""} ohne Zuordnung`,s:`${b.merchant} · bitte zuweisen`,a:""})}
     else{const d=I.debts.find(x=>x.user===me);
       if(d&&!d.pay)out.push({b,cls:"red",t:`Zahlen an ${first(b.created_by)}`,s:b.merchant,a:eur(d.cents),ac:"red"});
@@ -472,7 +481,7 @@ function balances(){const me=S.me.id;let owe=0,get=0;
 function billCard(b){const I=info(b),paid=b.status==="bezahlt";
   const prog=b.status==="auswahl"?`${I.its.length-I.open.length} von ${I.its.length} vergeben`:b.status==="zahlung"?`${I.debts.filter(d=>d.pay?.status==="bestaetigt").length} von ${I.debts.length} bezahlt`:`bezahlt ${fmtDate(b.paid_at)}`;
   return`<a class="card ${paid?"green":"red"}" href="#/r/${b.id}"><div class="row"><div style="min-width:0"><div class="ttl">${esc(b.merchant||"Rechnung")}</div><div class="sub">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":first(b.created_by))}</div></div><div class="r"><div class="amt">${eur(I.sum)}</div>${pill(b)}</div></div>
-  <div class="foot"><span>${prog}</span>${I.mine?`<span>Dein Anteil <b>${eur(I.mine)}</b></span>`:I.isMember?"":"<span>nicht dabei</span>"}</div></a>`}
+  <div class="foot"><span>${prog}</span>${I.mine?`<span>Dein Anteil <b>${eur(I.mine)}</b></span>`:I.part.includes(S.me.id)?"":"<span>nicht dabei</span>"}</div></a>`}
 const sortBills=a=>a.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
 
 function pageHome(){const T=tasks(),B=balances(),run=sortBills(S.bills.filter(b=>b.status!=="bezahlt"));
@@ -485,11 +494,25 @@ function pageHome(){const T=tasks(),B=balances(),run=sortBills(S.bills.filter(b=
   <h2>Laufende Rechnungen</h2>${run.length?run.slice(0,6).map(billCard).join(""):'<div class="empty">Keine offenen Rechnungen.</div>'}`}
 
 function pageList(arch){let L=sortBills(S.bills.filter(b=>arch?b.status==="bezahlt":b.status!=="bezahlt"));
-  const onlyMine=arch&&sessionStorage.getItem("cc_mine")!=="0";if(onlyMine)L=L.filter(b=>info(b).isMember);
+  const onlyMine=arch&&sessionStorage.getItem("cc_mine")!=="0";if(onlyMine)L=L.filter(b=>info(b).part.includes(S.me.id));
   return`${header()}<div class="eyebrow">${arch?"Archiv":"Laufend"}</div><h1 style="margin:4px 0 6px">${arch?"Bezahlte Rechnungen":"Offene Rechnungen"}</h1>
   ${arch?`<div class="chips" style="margin-bottom:14px"><span class="chip ${onlyMine?"sel":""}" data-act="mine" data-v="1">Nur meine</span><span class="chip ${onlyMine?"":"sel"}" data-act="mine" data-v="0">Alle</span></div>`:'<p class="muted" style="font-size:13px;margin-bottom:14px">Rot heißt: hier ist noch etwas offen.</p>'}
   ${L.length?L.map(billCard).join(""):`<div class="empty">${arch?"Noch keine bezahlten Rechnungen.":"Keine offenen Rechnungen."}</div>`}`}
 
+function pageOpen(){const me=S.me.id,L=sortBills(S.bills.filter(b=>b.status!=="bezahlt")),todo=[],get=[],rest=[];
+  for(const b of L){const I=info(b),d=I.debts.find(x=>x.user===me);
+    if(b.status==="auswahl"&&I.isMember&&!I.myDone)todo.push([b,I,I.mine?"Auswahl abschließen":"Positionen auswählen",I.mine]);
+    else if(b.status==="zahlung"&&d&&!d.pay)todo.push([b,I,`Zahlen an ${first(b.created_by)}`,d.cents]);
+    else if(I.isCreator&&(b.status==="auswahl"||I.debts.some(x=>x.pay?.status!=="bestaetigt")))get.push([b,I]);
+    else rest.push([b,I])}
+  const card=(b,I,cls,title,amt,amtCls,foot)=>`<a class="card ${cls}" href="#/r/${b.id}"><div class="row"><div style="min-width:0"><div class="ttl">${esc(title)}</div><div class="sub">${esc(b.merchant||"Rechnung")} · ${fmtDate(b.bill_date||b.created_at)}</div></div><div class="r">${amt!=null?`<div class="amt ${amtCls}">${eur(amt)}</div>`:""}${pill(b)}</div></div>${foot?`<div class="foot">${foot}</div>`:""}</a>`;
+  const sec=(cls,t,sub,n)=>`<div class="sechead ${cls}"><span class="dot"></span><div><div class="st1">${t}</div><div class="st2">${sub}</div></div><span class="n">${n}</span></div>`;
+  let h=`${header()}<div class="eyebrow">Laufend</div><h1 style="margin:4px 0 10px">Offene Rechnungen</h1>`;
+  h+=sec("red","Du bist dran","Positionen auswählen oder bezahlen",todo.length)+(todo.length?todo.map(([b,I,t,a])=>card(b,I,"red",t,a||null,"red",`<span>bezahlt von ${esc(I.isCreator?"dir":first(b.created_by))}</span><span>Gesamt <b>${eur(I.sum)}</b></span>`)).join(""):'<div class="empty">Bei dir ist nichts offen.</div>');
+  h+=sec("green","Du bekommst Geld","Rechnungen, die du bezahlt hast",get.length)+(get.length?get.map(([b,I])=>{const out=I.debts.filter(x=>x.pay?.status!=="bestaetigt"),sum=out.reduce((s,x)=>s+x.cents,0),rep=out.filter(x=>x.pay).length;
+    return b.status==="auswahl"?card(b,I,"green","Auswahl läuft noch",null,"",`<span>${I.its.length-I.open.length} von ${I.its.length} Positionen vergeben</span>`):card(b,I,"green",`${out.length} Person${out.length>1?"en":""} zahlen noch`,sum,"green",`<span>${out.map(x=>esc(first(x.user))).join(", ")}</span>${rep?`<span><b>${rep}</b> zu bestätigen</span>`:""}`)}).join(""):'<div class="empty">Du wartest auf kein Geld.</div>');
+  if(rest.length)h+=sec("grey","Sonstige","Warten auf andere oder du warst nicht dabei",rest.length)+rest.map(([b,I])=>{const d=I.debts.find(x=>x.user===S.me.id);return card(b,I,"grey",d&&d.pay?"Deine Zahlung wird bestätigt":I.part.includes(S.me.id)?"Warten auf die anderen":"Du warst nicht dabei",d?d.cents:null,"",`<span>bezahlt von ${esc(first(b.created_by))}</span>`)}).join("");
+  return h}
 function itemRow(b,it,I){const me=S.me.id,cl=claimsOf(S,it.id),C=cents(it.amount),sel=b.status==="auswahl";
   if(it.kind==="anteilig")return`<div class="item ro"><span class="chk auto">%</span><div class="iname">${esc(it.name)}<div class="who">wird anteilig auf alle aufgeteilt</div></div><div class="iamt">${eur(C)}</div></div>`;
   if(isUnit(it)){const Q=Number(it.qty),taken=unitsTaken(S,it),mu=Number(cl.find(c=>c.user_id===me)?.units||0),open=taken<Q;
@@ -505,16 +528,16 @@ function itemRow(b,it,I){const me=S.me.id,cl=claimsOf(S,it.id),C=cents(it.amount
 
 function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="back" href="#/">${IC.back} Zurück</a><div class="empty">Diese Rechnung gibt es nicht mehr.</div>`;
   const I=info(b),me=S.me.id,cr=P(b.created_by),sel=b.status==="auswahl",zahl=b.status==="zahlung",paid=b.status==="bezahlt";
-  const doneN=I.mem.filter(m=>m.done).length,assignedN=I.its.length-I.open.length;
+  const doneN=I.part.filter(u=>I.mem.find(m=>m.user_id===u)?.done).length,assignedN=I.its.length-I.open.length;
   let h=`<a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>
   <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>
   <div class="meta"><div>${pill(b)}</div><div class="tot">${b.has_image?`<span class="thumb" data-act="img" data-id="${b.id}" title="Beleg ansehen"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><i>${IC.img}</i></span>`:""}<div class="total">${eur(I.sum)}</div></div></div>
   ${b.total!=null&&cents(b.total)!==I.sum?`<div class="sub" style="text-align:right">laut Beleg ${eur(cents(b.total))}</div>`:""}</div>`;
   // Status
   if(sel){const pct=I.its.length?Math.round(assignedN/I.its.length*100):0;
-    h+=`<div style="margin-top:14px"><div class="row" style="font-size:13px"><span>${assignedN} von ${I.its.length} Positionen vergeben</span><span class="muted">${doneN}/${I.mem.length} fertig</span></div>
+    h+=`<div style="margin-top:14px"><div class="row" style="font-size:13px"><span>${assignedN} von ${I.its.length} Positionen vergeben</span><span class="muted">${I.part.length} dabei · ${doneN} fertig</span></div>
     <div class="prog ${pct===100?"done":""}"><i style="width:${pct}%"></i></div>
-    <div class="chips">${I.mem.map(m=>`<span class="chip ${m.done?"ok":""} lock"><span class="dot"></span>${esc(m.user_id===me?"Du":first(m.user_id))}</span>`).join("")}</div>
+    <div class="chips">${I.part.map(u=>`<span class="chip ${I.mem.find(m=>m.user_id===u)?.done?"ok":""} lock"><span class="dot"></span>${esc(u===me?"Du":first(u))}</span>`).join("")}</div>
     ${I.open.length?`<div class="note red" style="margin-top:12px">Noch offen: ${I.open.map(i=>esc((isUnit(i)?fq(Number(i.qty)-unitsTaken(S,i))+"× ":"")+i.name)).join(", ")}</div>`:`<div class="note green" style="margin-top:12px">Alle Positionen sind vergeben.${I.notDone.length?" Es fehlt nur noch die Bestätigung von "+I.notDone.map(u=>esc(u===me?"dir":first(u))).join(", ")+".":""}</div>`}</div>`}
   if(paid)h+=`<div class="note green" style="margin-top:14px">Vollständig bezahlt am ${fmtDate(b.paid_at)}. Die Rechnung liegt im Archiv.</div>`;
   // Mein Anteil / Zahlung
@@ -526,7 +549,7 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
       <div class="btns" style="margin-top:14px"><button class="btn dark" data-act="pay" data-m="bank" data-id="${b.id}" data-c="${myDebt.cents}">Überwiesen</button><button class="btn" data-act="pay" data-m="bar" data-id="${b.id}" data-c="${myDebt.cents}">Bar bezahlt</button></div></div>`;
     else h+=`<div class="mine"><div class="eyebrow">Dein Anteil</div><div class="big">${eur(myDebt.cents)}</div><span class="st ${p.status==="bestaetigt"?"green":"grey"}">${p.status==="bestaetigt"?"✓ Zahlung bestätigt":`${p.method==="bar"?"Barzahlung":"Überweisung"} gemeldet – ${esc(first(b.created_by))} bestätigt noch`}</span></div>`}
   else if(I.isMember||I.mine){h+=`<div class="mine"><div class="row"><div><div class="eyebrow">${I.isCreator?"Dein eigener Anteil":sel?"Dein Anteil bisher":"Dein Anteil"}</div><div class="big" style="margin-bottom:${sel?10:0}px">${eur(I.mine)}</div></div>${I.isCreator&&!sel?`<div class="r"><div class="sub">Du bekommst</div><div class="amt" style="color:${paid?"var(--green)":"var(--red)"}">${eur(I.debts.reduce((s,d)=>s+d.cents,0))}</div></div>`:""}</div>
-    ${sel&&I.isMember?(I.myDone?`<div class="row"><span class="st green">✓ Du bist fertig</span><button class="btn sm" data-act="done" data-id="${b.id}" data-v="0">Wieder bearbeiten</button></div>`:`<button class="btn gold" data-act="done" data-id="${b.id}" data-v="1">${I.mine?"Fertig – meine Auswahl ist komplett":"Nichts davon war meins"}</button><div class="hint" style="margin-top:8px">Tippe unten alles an, was du hattest. Geteilte Positionen werden automatisch aufgeteilt.</div>`):""}</div>`}
+    ${sel&&I.isMember?(I.myDone?`<div class="row"><span class="st green">${I.mine?"✓ Du bist fertig":"Du warst nicht dabei"}</span><button class="btn sm" data-act="done" data-id="${b.id}" data-v="0">Wieder bearbeiten</button></div>`:(I.mine?`<button class="btn gold" data-act="done" data-id="${b.id}" data-v="1">Fertig – meine Auswahl ist komplett</button>`:`<button class="btn" data-act="done" data-id="${b.id}" data-v="1">Ich war nicht dabei</button>`)+`<div class="hint" style="margin-top:8px">${I.mine?"Tippe unten alles an, was du hattest. Geteilte Positionen werden automatisch aufgeteilt.":"Warst du dabei? Dann tippe unten an, was du hattest. Sonst einfach „Ich war nicht dabei“."}</div>`):""}</div>`}
   // Abrechnung
   if(!sel&&I.debts.length){h+=`<h2>Abrechnung</h2><div class="settle">${I.debts.map(d=>{const p=d.pay,st=!p?'<span class="st red">offen</span>':p.status==="bestaetigt"?`<span class="st green">✓ erhalten · ${p.method==="bar"?"bar":"Überweisung"}</span>`:`<span class="st grey">${p.method==="bar"?"bar":"Überweisung"} gemeldet</span>`;
       const acts=zahl&&(I.isCreator||S.me.is_admin)?(!p?`<div class="acts"><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bar" data-c="${d.cents}">Bar erhalten</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bank" data-c="${d.cents}">Überweisung erhalten</button></div>`:p.status==="gemeldet"?`<div class="acts"><button class="btn sm green" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="${p.method}" data-c="${d.cents}">Erhalten ✓</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="0">Nicht erhalten</button></div>`:""):"";
@@ -549,7 +572,7 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
 
 /* ---------- Neue Rechnung ---------- */
 function newDraft(stage,image){return{stage,image:image||null,merchant:"",date:todayISO(),total:"",items:[],members:new Set(),parsed:[],scanned:false}}
-const stepHead=(n,t)=>`<a class="back" href="#/" data-act="${n===1?"cancelnew":"stepback"}">${IC.back} ${n===1?"Abbrechen":"Zurück"}</a><div class="eyebrow">Neue Rechnung · Schritt ${n} von 3</div><div class="steprow">${[1,2,3].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div><h1 style="margin:4px 0 14px">${t}</h1>`;
+const stepHead=(n,t)=>`<a class="back" href="#/" data-act="${n===1?"cancelnew":"stepback"}">${IC.back} ${n===1?"Abbrechen":"Zurück"}</a><div class="eyebrow">Neue Rechnung · Schritt ${n} von 2</div><div class="steprow">${[1,2].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div><h1 style="margin:4px 0 14px">${t}</h1>`;
 function mineCents(d){return d.parsed.reduce((s,it)=>s+(it.mine?Math.round(cents(it.amount)*(isUnit(it)?it.mine/Number(it.qty):1)):0),0)}
 function pageMine(){const d=draft,L=d.parsed.map((it,i)=>[it,i]).filter(([it])=>it.kind!=="anteilig");
   return`${stepHead(2,"Was hattest du?")}<p class="muted" style="font-size:13.5px;margin-bottom:14px">Du hast die Rechnung bezahlt. Tippe deine eigenen Positionen an – sie werden abgehakt, und die anderen sehen nur noch, was offen ist.</p>
@@ -557,15 +580,10 @@ function pageMine(){const d=draft,L=d.parsed.map((it,i)=>[it,i]).filter(([it])=>
     return`<div class="item ${m?"me":""}" data-act="mtog" data-i="${i}"><span class="chk ${m?"on tick":""}"></span><div class="iname">${Number(it.qty)!==1?`<span class="q">${fq(it.qty)}×</span> `:""}${esc(it.name)}</div><div class="iamt">${eur(cents(it.amount))}</div></div>`}).join("")}</div>
   <p class="hint">Geteilt, z. B. eine Vorspeise für zwei? Trotzdem antippen – wer mitgegessen hat, tippt sie später ebenfalls an, dann wird sie automatisch aufgeteilt.${d.parsed.some(i=>i.kind==="anteilig")?" Trinkgeld u. Ä. wird am Ende automatisch anteilig verteilt.":""}</p>
   <div class="sumchk"><span>Dein Anteil</span><b>${eur(mineCents(d))}</b></div>
-  <div class="stack" style="margin-top:14px"><button class="btn dark" data-act="next2">Weiter: Wer war dabei?</button></div>`}
-function pageWho(){const d=draft,me=S.me.id,L=activeMembers().filter(p=>p.id!==me),openN=d.parsed.filter(it=>it.kind!=="anteilig"&&(isUnit(it)?(it.mine||0)<Number(it.qty):!it.mine)).length;
-  return`${stepHead(3,"Wer war dabei?")}<p class="muted" style="font-size:13.5px;margin-bottom:14px">Nur wer hier ausgewählt ist, bekommt die Rechnung und kann seine Positionen antippen.</p>
-  <div class="mlist">${L.map(p=>`<div class="toggle mrow" data-act="mem" data-id="${p.id}" style="cursor:pointer"><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}</div></div><span class="chk ${d.members.has(p.id)?"on tick":""}"></span></div>`).join("")}</div>
-  <div class="row" style="margin-top:10px"><span class="linkbtn" data-act="memall">${d.members.size===L.length?"Keinen auswählen":"Alle auswählen"}</span><span class="muted" style="font-size:12.5px">${d.members.size} ausgewählt</span></div>
-  <div class="note" style="margin-top:18px">${openN?`Übermittelt werden <b>${openN} offene Position${openN>1?"en":""}</b>. Deine eigenen (${eur(mineCents(d))}) sind bereits abgehakt.`:"Du hast alle Positionen selbst übernommen – niemand muss etwas zahlen."}</div>
-  <div class="stack" style="margin-top:14px"><button class="btn dark" data-act="send">${d.members.size?`Rechnung an ${d.members.size} Person${d.members.size>1?"en":""} senden`:"Rechnung speichern"}</button></div>`}
+  <div class="note" style="margin-top:14px">Die Rechnung geht an die ganze Gruppe. Wer dabei war, tippt seine Positionen an – wer nicht dabei war, muss nichts tun.</div>
+  <div class="stack" style="margin-top:10px"><button class="btn dark" data-act="send">Rechnung an die Gruppe senden</button></div>`}
 function pageNew(){if(!draft)draft=newDraft("review");const d=draft,me=S.me.id;
-  if(d.stage==="mine")return pageMine();if(d.stage==="who")return pageWho();
+  if(d.stage==="mine")return pageMine();
   if(d.stage==="scan")return`<a class="back" href="#/" data-act="cancelnew">${IC.back} Abbrechen</a><div class="eyebrow">Neue Rechnung</div><h1 style="margin:4px 0 16px">Wird gelesen …</h1>${d.image?`<img class="preview" src="${d.image}" alt="Beleg">`:""}<div class="spin"></div><p class="center muted" style="font-size:13.5px">Die KI liest deine Rechnung. Das dauert ein paar Sekunden.</p>`;
   const sumC=d.items.reduce((s,i)=>s+cents(num(i.amount)||0),0);
   return`${stepHead(1,"Rechnung prüfen")}
@@ -661,16 +679,13 @@ const ACT={
     d.parsed=items;d.stage="mine";render();window.scrollTo(0,0)},
   mtog(el){const it=draft.parsed[+el.dataset.i];it.mine=it.mine?0:1;render()},
   mstep(el){const it=draft.parsed[+el.dataset.i];it.mine=Math.max(0,Math.min(Number(it.qty),+el.dataset.v));render()},
-  next2(){draft.stage="who";render();window.scrollTo(0,0)},
-  stepback(el,e){e.preventDefault();draft.stage=draft.stage==="who"?"mine":"review";render();window.scrollTo(0,0)},
-  memall(){const L=activeMembers().filter(p=>p.id!==S.me.id);if(draft.members.size===L.length)draft.members.clear();else L.forEach(p=>draft.members.add(p.id));render()},
+  stepback(el,e){e.preventDefault();draft.stage="review";render();window.scrollTo(0,0)},
   async send(el){const d=draft,items=d.parsed;
-    const openN=items.filter(it=>it.kind!=="anteilig"&&(isUnit(it)?(it.mine||0)<Number(it.qty):!it.mine)).length;
-    if(openN&&!d.members.size)return toast("Bitte auswählen, wer dabei war – es sind noch Positionen offen.");
+    d.members=new Set(activeMembers().map(p=>p.id).filter(id=>id!==S.me.id));
     el.disabled=true;el.textContent="Wird gesendet …";
     try{const id=await API.createBill({merchant:d.merchant.trim(),date:d.date||null,total:num(d.total),items,members:[...d.members],image:d.image||""});
       const b={merchant:d.merchant.trim()},sum=items.reduce((s,i)=>s+cents(i.amount),0);draft=null;location.hash="#/r/"+id;
-      setTimeout(()=>sheet(`<h3>Rechnung ist drinnen</h3><p class="muted" style="font-size:13.5px;margin-bottom:16px">Deine Positionen sind abgehakt. Alle, die dabei waren, sehen jetzt nur noch die offenen Positionen und können ihre antippen. Soll die Gruppe Bescheid bekommen?</p>
+      setTimeout(()=>sheet(`<h3>Rechnung ist drinnen</h3><p class="muted" style="font-size:13.5px;margin-bottom:16px">Deine Positionen sind abgehakt. Die Gruppe sieht jetzt nur noch die offenen Positionen – wer dabei war, tippt seine an. Soll die Gruppe Bescheid bekommen?</p>
         <div class="stack"><button class="btn green" data-act="wa" data-v="${esc(`Neue Rechnung in Chaoten Cash: ${b.merchant} (${eur(sum)}). Bitte tippt eure Positionen an:\n${APP_URL}#/r/${id}`)}">${IC.wa} In der WhatsApp-Gruppe melden</button><button class="btn" data-act="closesheet">Nicht nötig</button></div>`),300)}
     catch(e){el.disabled=false;el.textContent="Nochmals senden";throw e}},
   async claim(el){const it=S.items.find(i=>i.id===el.dataset.id);const mine=S.claims.some(c=>c.item_id===it.id&&c.user_id===S.me.id);await API.setClaim(it.id,mine?0:1)},
@@ -689,7 +704,7 @@ const ACT={
   zoomimg(el){el.classList.toggle("z")},
   taken(){SHOW_TAKEN=!SHOW_TAKEN;render()},
   remind(el){const b=S.bills.find(x=>x.id===el.dataset.id),I=info(b);let t;
-    if(b.status==="auswahl"){t=`Erinnerung „${b.merchant}“ in Chaoten Cash:`;if(I.open.length)t+=`\nNoch offen: ${I.open.map(i=>i.name).join(", ")}`;if(I.notDone.length)t+=`\nNoch nicht fertig: ${I.notDone.map(u=>first(u)).join(", ")}`}
+    if(b.status==="auswahl"){t=`Erinnerung „${b.merchant}“ in Chaoten Cash:`;if(I.open.length)t+=`\nNoch offen: ${I.open.map(i=>i.name).join(", ")}`;if(I.notDone.length)t+=`\nBitte noch „Fertig“ drücken: ${I.notDone.map(u=>first(u)).join(", ")}`}
     else t=`Erinnerung „${b.merchant}“ in Chaoten Cash – noch offen:\n${I.debts.filter(d=>!d.pay||d.pay.status!=="bestaetigt").map(d=>`${first(d.user)}: ${eur(d.cents)}`).join("\n")}`;
     wa(t+`\n${APP_URL}#/r/${b.id}`)},
   mine(el){sessionStorage.setItem("cc_mine",el.dataset.v);render()},
