@@ -101,6 +101,21 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .iamt{text-align:right;font-variant-numeric:tabular-nums;font-size:14.5px;white-space:nowrap}
 .iamt small{display:block;font-size:11.5px;color:var(--muted)}
 .assign{font-size:11.5px;color:var(--gold);border:1px solid var(--gold-l);border-radius:14px;padding:3px 8px;margin-left:2px;flex:none}
+.thumb{position:relative;margin:16px 0 4px;height:150px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EDE9E1;cursor:pointer}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.thumb img:not([src]){visibility:hidden}
+.thumb .tlabel{position:absolute;left:10px;bottom:10px;display:inline-flex;gap:6px;align-items:center;background:rgba(31,33,36,.82);color:#fff;font-size:12px;font-weight:500;padding:6px 10px;border-radius:10px}
+.thumb.none{height:auto;padding:12px 14px;font-size:12.5px;color:var(--muted);background:none;border-style:dashed;cursor:default}
+.takenhead{display:flex;justify-content:space-between;align-items:center;margin:26px 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:13.5px;color:var(--muted);cursor:pointer;background:#FBFAF7}
+.dimlist{opacity:.55}
+.dimlist .item{background:#FBFAF7}
+#viewer{position:fixed;inset:0;background:#141517;z-index:70;display:none;flex-direction:column}
+#viewer.on{display:flex}
+#viewer .vbar{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;color:#D9D4C8;font-size:13px;border-bottom:1px solid #2C2E32}
+#viewer .vbar button{color:#141517;background:#EFE7D6;border-radius:10px;padding:8px 14px;font-weight:600;font-size:13px}
+#viewer .vscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;text-align:center}
+#viewer img{width:100%;max-width:900px;display:inline-block;cursor:zoom-in}
+#viewer img.z{width:260%;max-width:none;cursor:zoom-out}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -188,6 +203,7 @@ nav.bot .bd{position:absolute;top:5px;right:calc(50% - 22px);background:var(--re
 <nav class="bot" id="nav" hidden></nav>
 <div id="sheet"><div class="in" id="sheetin"></div></div>
 <div id="toast"></div>
+<div id="viewer"></div>
 <script>
 /* ===== Konfiguration: nach dem Supabase-Setup hier die beiden Werte eintragen ===== */
 const CONFIG={supabaseUrl:"",supabaseKey:""};
@@ -195,7 +211,7 @@ const CONFIG={supabaseUrl:"",supabaseKey:""};
 const DEMO=!CONFIG.supabaseUrl||/[?&]demo\b/.test(location.search);
 const APP_URL=location.origin+location.pathname+(DEMO&&CONFIG.supabaseUrl?"?demo":"");
 let S={me:null,profiles:[],bills:[],members:[],items:[],claims:[],payments:[]};
-let API=null,READY=false,LOGIN_NAMES=[],draft=null,FATAL="";
+let API=null,READY=false,LOGIN_NAMES=[],draft=null,FATAL="",SHOW_TAKEN=false;const IMG_CACHE={};
 
 /* ---------- Hilfsfunktionen ---------- */
 const $=s=>document.querySelector(s);
@@ -271,7 +287,7 @@ function demoSeed(){
   const ppl=[["u1","Thomas","L.",1,"19043002345732"],["u2","Michaela","D.",0,"20111822260701"],["u3","Gerlinde","M.",0,"32000000123458"],["u4","Wolfgang","M.",0,"12000516587010"],["u5","Nicole","T.",0,"34000000025474"],["u6","Christoph","B.",0,"60000000079100"],["u7","Ilse","M.",0,"20404000004020"],["u8","Jürgen","P.",0,""],["u9","Lisi","S.",0,""]];
   const D={profiles:ppl.map(([id,f,l,a,b])=>({id,first_name:f,last_name:l,is_admin:!!a,active:true,must_setup:!b,iban:b?makeIban("AT",b):null})),bills:[],members:[],items:[],claims:[],payments:[]};
   const day=n=>new Date(Date.now()-n*864e5).toISOString();
-  function bill(id,by,merchant,dAgo,status,members,items){D.bills.push({id,created_by:by,merchant,bill_date:day(dAgo).slice(0,10),total:null,status,has_image:false,created_at:day(dAgo),paid_at:status==="bezahlt"?day(dAgo-3):null});
+  function bill(id,by,merchant,dAgo,status,members,items){D.bills.push({id,created_by:by,merchant,bill_date:day(dAgo).slice(0,10),total:null,status,has_image:true,created_at:day(dAgo),paid_at:status==="bezahlt"?day(dAgo-3):null});
     members.forEach(([u,done])=>D.members.push({bill_id:id,user_id:u,done}));
     items.forEach(([name,qty,amount,cl,kind],k)=>{const iid=id+"i"+k;D.items.push({id:iid,bill_id:id,pos:k+1,name,qty,amount,kind:kind||"normal"});
       (cl||[]).forEach(c=>{const [u,n]=Array.isArray(c)?c:[c,1];D.claims.push({item_id:iid,bill_id:id,user_id:u,units:n})})})}
@@ -287,8 +303,15 @@ function demoSeed(){
   pay("b2","u6","u1",sh2.u6,"bank","bestaetigt");pay("b2","u5","u1",sh2.u5,"bar","gemeldet");
   pay("b3","u1","u6",sh3.u1,"bank","bestaetigt");pay("b3","u2","u6",sh3.u2,"bar","bestaetigt");
   return D}
+function fakeReceipt(D,bid){const b=D.bills.find(x=>x.id===bid),its=D.items.filter(i=>i.bill_id===bid);const W=420,lh=26,H=260+its.length*lh+170;
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fbfaf6";x.fillRect(0,0,W,H);x.fillStyle="#2a2a2a";
+  const t=(s,y,al="left",f="15px")=>{x.font=f+" ui-monospace,Menlo,monospace";x.textAlign=al;x.fillText(s,al==="center"?W/2:al==="right"?W-28:28,y)};
+  t(b.merchant,60,"center","bold 22px");t("Vielen Dank für Ihren Besuch!",90,"center");t("Rechnung  "+new Date(b.bill_date).toLocaleDateString("de-AT"),140);t("Stk Artikel",185);t("€",185,"right");
+  x.fillRect(28,195,W-56,1);let y=225;its.forEach(i=>{t(String(i.qty).padStart(2," ")+" "+i.name.slice(0,22),y);t(Number(i.amount).toFixed(2).replace(".",","),y,"right");y+=lh});
+  x.fillRect(28,y,W-56,1);y+=36;t("Summe in €",y,"left","bold 19px");t((its.reduce((s,i)=>s+cents(i.amount),0)/100).toFixed(2).replace(".",","),y,"right","bold 19px");
+  y+=50;t("– Demo-Beleg –",y,"center","13px");return c.toDataURL("image/jpeg",.85)}
 function DemoAPI(){
-  const K="chaotencash_demo_v1";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
+  const K="chaotencash_demo_v2";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
   let meId=localStorage.getItem(K+"_me")||"";
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const pub=()=>{save();S={...D,me:D.profiles.find(p=>p.id===meId&&p.active)||null};onData()};
@@ -325,7 +348,7 @@ function DemoAPI(){
       if(!ok)D.payments=D.payments.filter(x=>x!==p);else{if(!p){p={id:uid(),bill_id:bid,debtor,creditor:b.created_by,amount:c/100,method:method||"bar"};D.payments.push(p)}p.status="bestaetigt"}
       advance(D,bid);pub()},
     async deleteBill(bid){D.bills=D.bills.filter(b=>b.id!==bid);D.items=D.items.filter(i=>i.bill_id!==bid);D.members=D.members.filter(i=>i.bill_id!==bid);D.claims=D.claims.filter(i=>i.bill_id!==bid);D.payments=D.payments.filter(i=>i.bill_id!==bid);localStorage.removeItem(K+"_img_"+bid);pub()},
-    async image(bid){return localStorage.getItem(K+"_img_"+bid)},
+    async image(bid){return localStorage.getItem(K+"_img_"+bid)||(["b1","b2","b3"].includes(bid)?fakeReceipt(D,bid):null)},
     async addMember(f,l){admin();const id=uid();D.profiles.push({id,first_name:f,last_name:l,is_admin:false,active:true,must_setup:true,iban:null});pub();return{id,code:code()}},
     async renameMember(id,f,l){admin();Object.assign(D.profiles.find(p=>p.id===id),{first_name:f,last_name:l});pub()},
     async resetCode(id){admin();D.profiles.find(p=>p.id===id).must_setup=true;pub();return code()},
@@ -406,8 +429,9 @@ function render(){const app=$("#app");demoBar();
     case"gruppe":html=pageGroup();break;
     case"profil":html=pageProfile();break;
     default:html=pageHome()}
-  app.innerHTML=html;if(r.page==="neu")$("#nav").hidden=true;else nav(r.page==="r"?"":r.page)}
+  app.innerHTML=html;if(r.page==="r")loadThumb(r.arg);if(r.page==="neu")$("#nav").hidden=true;else nav(r.page==="r"?"":r.page)}
 
+async function loadThumb(bid){const el=$("#thumbimg");if(!el||el.getAttribute("src"))return;try{const src=IMG_CACHE[bid]||await API.image(bid);if(src){IMG_CACHE[bid]=src;const e2=$("#thumbimg");if(e2)e2.src=src}else{const t=el.closest(".thumb");if(t){t.className="thumb none";t.textContent="Das Foto ist auf diesem Gerät nicht verfügbar"}}}catch(e){}}
 async function renderLogin(){const names=await API.loginNames();
   $("#app").innerHTML=`<div class="login"><div class="brand"><div class="mono">CC</div><div class="logo">Chaoten <b>Cash</b></div><div class="eyebrow">Rechnungen unter Freunden</div></div>
   ${DEMO?'<div class="note">Demo: Wähle eine Person und sieh dir die App aus ihrer Sicht an. Eine PIN brauchst du hier nicht. Oben kannst du jederzeit die Person wechseln.</div>':""}
@@ -478,8 +502,9 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
   const doneN=I.mem.filter(m=>m.done).length,assignedN=I.its.length-I.open.length;
   let h=`<a class="back" href="${paid?"#/archiv":"#/"}">${IC.back} Zurück</a>
   <div class="dhead"><div class="eyebrow">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":full(b.created_by))}</div><h1 style="margin-top:6px">${esc(b.merchant||"Rechnung")}</h1>
-  <div class="meta"><div>${pill(b)}${b.has_image?`<div style="margin-top:10px"><span class="linkbtn" data-act="img" data-id="${b.id}">${IC.img} Beleg ansehen</span></div>`:""}</div><div class="total">${eur(I.sum)}</div></div>
+  <div class="meta"><div>${pill(b)}</div><div class="total">${eur(I.sum)}</div></div>
   ${b.total!=null&&cents(b.total)!==I.sum?`<div class="sub" style="text-align:right">laut Beleg ${eur(cents(b.total))}</div>`:""}</div>`;
+  h+=b.has_image?`<div class="thumb" data-act="img" data-id="${b.id}"><img id="thumbimg" alt="Beleg" ${IMG_CACHE[b.id]?`src="${IMG_CACHE[b.id]}"`:""}><span class="tlabel">${IC.img} Beleg-Foto · zum Vergleichen antippen</span></div>`:`<div class="thumb none">Kein Foto zu dieser Rechnung gespeichert</div>`;
   // Status
   if(sel){const pct=I.its.length?Math.round(assignedN/I.its.length*100):0;
     h+=`<div style="margin-top:14px"><div class="row" style="font-size:13px"><span>${assignedN} von ${I.its.length} Positionen vergeben</span><span class="muted">${doneN}/${I.mem.length} fertig</span></div>
@@ -502,7 +527,13 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
       const acts=zahl&&(I.isCreator||S.me.is_admin)?(!p?`<div class="acts"><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bar" data-c="${d.cents}">Bar erhalten</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="bank" data-c="${d.cents}">Überweisung erhalten</button></div>`:p.status==="gemeldet"?`<div class="acts"><button class="btn sm green" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="1" data-m="${p.method}" data-c="${d.cents}">Erhalten ✓</button><button class="btn sm" data-act="conf" data-id="${b.id}" data-u="${d.user}" data-ok="0">Nicht erhalten</button></div>`:""):"";
       return`<div class="srow"><div class="row"><div><div class="ttl" style="font-size:14px">${esc(d.user===me?"Du":full(d.user))}</div>${st}</div><div class="amt ${p?.status==="bestaetigt"?"":"red"}" style="${p?.status==="bestaetigt"?"color:var(--green)":"color:var(--red)"}">${eur(d.cents)}</div></div>${acts}</div>`}).join("")}</div>`}
   // Positionen
-  h+=`<h2>Positionen <small>${sel&&I.isMember?"antippen = meins":""}</small></h2><div class="items">${I.its.map(it=>itemRow(b,it,I)).join("")||'<div class="empty">Keine Positionen</div>'}</div>`;
+  if(sel){const me2=S.me.id,isMine=it=>S.claims.some(c=>c.item_id===it.id&&c.user_id===me2);
+    const auto=I.its.filter(i=>i.kind==="anteilig"),norm=I.its.filter(i=>i.kind!=="anteilig");
+    const openL=norm.filter(i=>!assigned(S,i)),mineL=norm.filter(i=>assigned(S,i)&&isMine(i)),takenL=norm.filter(i=>assigned(S,i)&&!isMine(i));
+    h+=`<h2>Noch offen <small>${openL.length?openL.length+" · antippen = meins":""}</small></h2>${openL.length?`<div class="items">${openL.map(it=>itemRow(b,it,I)).join("")}</div>`:'<div class="empty" style="color:var(--green);border-color:#CFE5D7">Alle Positionen sind vergeben.</div>'}`;
+    if(mineL.length)h+=`<h2>Meine Positionen <small>${eur(I.mine)}</small></h2><div class="items">${mineL.map(it=>itemRow(b,it,I)).join("")}</div>`;
+    if(takenL.length||auto.length)h+=`<div class="takenhead" data-act="taken"><span>Bereits vergeben (${takenL.length+auto.length})</span><span class="linkbtn">${SHOW_TAKEN?"ausblenden":"anzeigen"}</span></div>${SHOW_TAKEN?`<div class="items dimlist">${[...takenL,...auto].map(it=>itemRow(b,it,I)).join("")}</div>`:""}`}
+  else h+=`<h2>Positionen <small>${I.mine?"deine sind markiert":""}</small></h2><div class="items">${I.its.map(it=>itemRow(b,it,I)).join("")||'<div class="empty">Keine Positionen</div>'}</div>`;
   // Aktionen
   const acts=[];
   if(I.canManage&&!paid)acts.push(`<button class="btn" data-act="remind" data-id="${b.id}">${IC.wa} Gruppe per WhatsApp erinnern</button>`);
@@ -623,7 +654,11 @@ const ACT={
   async pay(el){const m=el.dataset.m;if(!confirm(m==="bar"?"Hast du bar bezahlt?":"Hast du den Betrag überwiesen?"))return;await API.reportPayment(el.dataset.id,m,+el.dataset.c);toast("Gemeldet. Jetzt muss nur noch bestätigt werden.")},
   async conf(el){const ok=el.dataset.ok==="1";if(!ok&&!confirm("Zahlung als nicht erhalten markieren? Sie wird dann wieder als offen angezeigt."))return;await API.confirm(el.dataset.id,el.dataset.u,ok,el.dataset.m,+el.dataset.c||0)},
   async delbill(el){if(!confirm("Diese Rechnung wirklich für alle löschen?"))return;await API.deleteBill(el.dataset.id);location.hash="#/"},
-  async img(el){sheet('<h3>Beleg</h3><div class="spin"></div>');const src=await API.image(el.dataset.id);sheet(src?`<h3>Beleg</h3><img class="img-full" src="${src}" alt="Beleg"><button class="btn" style="margin-top:14px" data-act="closesheet">Schließen</button>`:'<h3>Beleg</h3><p class="muted">Das Foto ist auf diesem Gerät nicht verfügbar.</p>')},
+  async img(el){const src=IMG_CACHE[el.dataset.id]||await API.image(el.dataset.id);if(!src)return toast("Das Foto ist nicht verfügbar.");IMG_CACHE[el.dataset.id]=src;
+    const v=$("#viewer");v.innerHTML=`<div class="vbar"><span>Beleg · zum Vergrößern antippen</span><button data-act="closeviewer">Schließen</button></div><div class="vscroll"><img src="${src}" alt="Beleg" data-act="zoomimg"></div>`;v.classList.add("on")},
+  closeviewer(){$("#viewer").classList.remove("on")},
+  zoomimg(el){el.classList.toggle("z")},
+  taken(){SHOW_TAKEN=!SHOW_TAKEN;render()},
   remind(el){const b=S.bills.find(x=>x.id===el.dataset.id),I=info(b);let t;
     if(b.status==="auswahl"){t=`Erinnerung „${b.merchant}“ in Chaoten Cash:`;if(I.open.length)t+=`\nNoch offen: ${I.open.map(i=>i.name).join(", ")}`;if(I.notDone.length)t+=`\nNoch nicht fertig: ${I.notDone.map(u=>first(u)).join(", ")}`}
     else t=`Erinnerung „${b.merchant}“ in Chaoten Cash – noch offen:\n${I.debts.filter(d=>!d.pay||d.pay.status!=="bestaetigt").map(d=>`${first(d.user)}: ${eur(d.cents)}`).join("\n")}`;
@@ -652,7 +687,7 @@ document.addEventListener("input",e=>{const t=e.target;if(!draft)return;
   if(t.dataset.d){draft[t.dataset.d]=t.value;if(t.dataset.d==="total")softSum()}
   if(t.dataset.i!=null&&t.dataset.f){draft.items[+t.dataset.i][t.dataset.f]=t.value;if(t.dataset.f==="amount")softSum()}});
 function softSum(){const el=document.querySelector(".sumchk b");if(el)el.textContent=eur(draft.items.reduce((s,i)=>s+cents(num(i.amount)||0),0));const d=$("#diffbox");if(d)d.innerHTML=diffHtml()}
-window.addEventListener("hashchange",()=>{closeSheet();if(route().page!=="neu")draft=null;render();window.scrollTo(0,0)});
+window.addEventListener("hashchange",()=>{closeSheet();$("#viewer").classList.remove("on");SHOW_TAKEN=false;if(route().page!=="neu")draft=null;render();window.scrollTo(0,0)});
 
 (async()=>{try{API=DEMO?DemoAPI():LiveAPI();await API.init()}catch(e){console.error(e);FATAL=e.message||"Die App konnte nicht starten.";render()}})();
 </script>
