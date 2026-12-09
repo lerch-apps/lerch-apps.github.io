@@ -117,6 +117,9 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 #viewer .vscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;text-align:center}
 #viewer img{width:100%;max-width:900px;display:inline-block;cursor:zoom-in}
 #viewer img.z{width:260%;max-width:none;cursor:zoom-out}
+.steprow{display:flex;gap:6px;margin:10px 0 6px}.steprow i{flex:1;height:2px;background:var(--line);border-radius:1px}.steprow i.on{background:var(--gold)}
+.ctl.mini{display:flex;gap:8px}.ctl.mini button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);font-size:19px;color:var(--ink2);background:#fff}.ctl.mini button[disabled]{opacity:.3}
+.mrow.toggle{padding:12px 14px}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -331,7 +334,9 @@ function DemoAPI(){
     async scan(){await new Promise(r=>setTimeout(r,1700));return JSON.parse(JSON.stringify(SAMPLE))},
     async createBill(d){const id=uid(),m=me();D.bills.push({id,created_by:m,merchant:d.merchant,bill_date:d.date||null,total:d.total,status:"auswahl",has_image:!!d.image,created_at:new Date().toISOString(),paid_at:null});
       d.items.forEach((it,k)=>D.items.push({id:uid(),bill_id:id,pos:k+1,name:it.name,qty:it.qty,amount:it.amount,kind:it.kind||"normal"}));
-      [...new Set([m,...d.members])].forEach(u=>D.members.push({bill_id:id,user_id:u,done:false}));
+      [...new Set([m,...d.members])].forEach(u=>D.members.push({bill_id:id,user_id:u,done:u===m}));
+      D.items.filter(x=>x.bill_id===id).forEach((x,k)=>{const mu=d.items[k].mine||0;if(mu>0&&x.kind!=="anteilig")D.claims.push({item_id:x.id,bill_id:id,user_id:m,units:isUnit(x)?Math.min(mu,Number(x.qty)):1})});
+      advance(D,id);
       if(d.image)try{localStorage.setItem(K+"_img_"+id,d.image)}catch(e){D.bills.at(-1).has_image=false}
       pub();return id},
     async setClaim(iid,units,user){const m=me(),u=user||m,it=D.items.find(i=>i.id===iid),b=bill(it.bill_id);
@@ -543,11 +548,27 @@ function pageBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return`<a class="
   return h}
 
 /* ---------- Neue Rechnung ---------- */
-function newDraft(stage,image){const me=S.me.id;return{stage,image:image||null,merchant:"",date:todayISO(),total:"",items:[],members:new Set(activeMembers().map(p=>p.id).filter(id=>id!==me)),scanned:false}}
+function newDraft(stage,image){return{stage,image:image||null,merchant:"",date:todayISO(),total:"",items:[],members:new Set(),parsed:[],scanned:false}}
+const stepHead=(n,t)=>`<a class="back" href="#/" data-act="${n===1?"cancelnew":"stepback"}">${IC.back} ${n===1?"Abbrechen":"Zurück"}</a><div class="eyebrow">Neue Rechnung · Schritt ${n} von 3</div><div class="steprow">${[1,2,3].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div><h1 style="margin:4px 0 14px">${t}</h1>`;
+function mineCents(d){return d.parsed.reduce((s,it)=>s+(it.mine?Math.round(cents(it.amount)*(isUnit(it)?it.mine/Number(it.qty):1)):0),0)}
+function pageMine(){const d=draft,L=d.parsed.map((it,i)=>[it,i]).filter(([it])=>it.kind!=="anteilig");
+  return`${stepHead(2,"Was hattest du?")}<p class="muted" style="font-size:13.5px;margin-bottom:14px">Du hast die Rechnung bezahlt. Tippe deine eigenen Positionen an – sie werden abgehakt, und die anderen sehen nur noch, was offen ist.</p>
+  <div class="items">${L.map(([it,i])=>{const m=it.mine||0;if(isUnit(it))return`<div class="item ${m?"me":""}"><span class="chk ${m?"on":""}">${m?fq(m):""}</span><div class="iname"><span class="q">${fq(it.qty)}×</span> ${esc(it.name)}<div class="who">je ${eur(Math.round(cents(it.amount)/Number(it.qty)))} · ${m?`du ${fq(m)}, ${fq(Number(it.qty)-m)} für die anderen`:"wie viele waren deine?"}</div></div><div class="ctl mini"><button data-act="mstep" data-i="${i}" data-v="${m-1}" ${m<=0?"disabled":""}>−</button><button data-act="mstep" data-i="${i}" data-v="${m+1}" ${m>=Number(it.qty)?"disabled":""}>+</button></div></div>`;
+    return`<div class="item ${m?"me":""}" data-act="mtog" data-i="${i}"><span class="chk ${m?"on tick":""}"></span><div class="iname">${Number(it.qty)!==1?`<span class="q">${fq(it.qty)}×</span> `:""}${esc(it.name)}</div><div class="iamt">${eur(cents(it.amount))}</div></div>`}).join("")}</div>
+  <p class="hint">Geteilt, z. B. eine Vorspeise für zwei? Trotzdem antippen – wer mitgegessen hat, tippt sie später ebenfalls an, dann wird sie automatisch aufgeteilt.${d.parsed.some(i=>i.kind==="anteilig")?" Trinkgeld u. Ä. wird am Ende automatisch anteilig verteilt.":""}</p>
+  <div class="sumchk"><span>Dein Anteil</span><b>${eur(mineCents(d))}</b></div>
+  <div class="stack" style="margin-top:14px"><button class="btn dark" data-act="next2">Weiter: Wer war dabei?</button></div>`}
+function pageWho(){const d=draft,me=S.me.id,L=activeMembers().filter(p=>p.id!==me),openN=d.parsed.filter(it=>it.kind!=="anteilig"&&(isUnit(it)?(it.mine||0)<Number(it.qty):!it.mine)).length;
+  return`${stepHead(3,"Wer war dabei?")}<p class="muted" style="font-size:13.5px;margin-bottom:14px">Nur wer hier ausgewählt ist, bekommt die Rechnung und kann seine Positionen antippen.</p>
+  <div class="mlist">${L.map(p=>`<div class="toggle mrow" data-act="mem" data-id="${p.id}" style="cursor:pointer"><span class="avatar">${esc(ini(p.id))}</span><div class="mi"><div class="ttl" style="font-size:14.5px">${esc(p.first_name)} ${esc(p.last_name)}</div></div><span class="chk ${d.members.has(p.id)?"on tick":""}"></span></div>`).join("")}</div>
+  <div class="row" style="margin-top:10px"><span class="linkbtn" data-act="memall">${d.members.size===L.length?"Keinen auswählen":"Alle auswählen"}</span><span class="muted" style="font-size:12.5px">${d.members.size} ausgewählt</span></div>
+  <div class="note" style="margin-top:18px">${openN?`Übermittelt werden <b>${openN} offene Position${openN>1?"en":""}</b>. Deine eigenen (${eur(mineCents(d))}) sind bereits abgehakt.`:"Du hast alle Positionen selbst übernommen – niemand muss etwas zahlen."}</div>
+  <div class="stack" style="margin-top:14px"><button class="btn dark" data-act="send">${d.members.size?`Rechnung an ${d.members.size} Person${d.members.size>1?"en":""} senden`:"Rechnung speichern"}</button></div>`}
 function pageNew(){if(!draft)draft=newDraft("review");const d=draft,me=S.me.id;
+  if(d.stage==="mine")return pageMine();if(d.stage==="who")return pageWho();
   if(d.stage==="scan")return`<a class="back" href="#/" data-act="cancelnew">${IC.back} Abbrechen</a><div class="eyebrow">Neue Rechnung</div><h1 style="margin:4px 0 16px">Wird gelesen …</h1>${d.image?`<img class="preview" src="${d.image}" alt="Beleg">`:""}<div class="spin"></div><p class="center muted" style="font-size:13.5px">Die KI liest deine Rechnung. Das dauert ein paar Sekunden.</p>`;
   const sumC=d.items.reduce((s,i)=>s+cents(num(i.amount)||0),0);
-  return`<a class="back" href="#/" data-act="cancelnew">${IC.back} Abbrechen</a><div class="eyebrow">Neue Rechnung</div><h1 style="margin:4px 0 14px">Prüfen und senden</h1>
+  return`${stepHead(1,"Rechnung prüfen")}
   ${d.scanned?`<div class="note">${DEMO?"Demo: Hier siehst du das Ergebnis deiner Testrechnung (Hotel Brunner). Im Echtbetrieb liest die KI dein Foto.":"Die KI hat die Rechnung gelesen. Bitte kurz kontrollieren und bei Bedarf korrigieren."}</div>`:""}
   ${d.image?`<img class="preview" src="${d.image}" alt="Beleg" style="margin-bottom:14px">`:""}
   <label class="field"><span>Lokal / Geschäft</span><input class="inp" data-d="merchant" value="${esc(d.merchant)}" placeholder="z. B. Gasthaus Zur Post"></label>
@@ -560,9 +581,7 @@ function pageNew(){if(!draft)draft=newDraft("review");const d=draft,me=S.me.id;
   <div class="sumchk"><span>Summe der Positionen</span><b>${eur(sumC)}</b></div>
   <div id="diffbox">${diffHtml()}</div>
   <p class="hint" style="margin-top:4px">Stück: Bei z. B. „8 Bier“ wählt jeder, wie viele davon seine waren. „anteilig“: wird automatisch im Verhältnis auf alle aufgeteilt, z. B. Trinkgeld.</p>
-  <h2>Wer war dabei?</h2>
-  <div class="chips"><span class="chip sel lock">Du</span>${activeMembers().filter(p=>p.id!==me).map(p=>`<span class="chip ${d.members.has(p.id)?"sel":""}" data-act="mem" data-id="${p.id}">${esc(p.first_name)} ${esc(p.last_name)}</span>`).join("")}</div>
-  <div class="stack" style="margin-top:22px"><button class="btn dark" data-act="send">Rechnung an alle senden</button></div>`}
+  <div class="stack" style="margin-top:22px"><button class="btn dark" data-act="next1">Weiter: Deine Positionen</button></div>`}
 function diffHtml(){const d=draft,sumC=d.items.reduce((s,i)=>s+cents(num(i.amount)||0),0),totC=num(d.total)!=null?cents(num(d.total)):null,diff=totC!=null?totC-sumC:0;
   return totC!=null&&diff!==0?`<div class="note red">Differenz zum Beleg: ${eur(diff)}. <span class="linkbtn" data-act="adddiff" style="color:var(--red)">Als eigene Position übernehmen</span></div>`:totC!=null&&d.items.length?'<div class="note green">Passt genau zur Summe laut Beleg.</div>':""}
 function readDraftInputs(){if(!draft)return;document.querySelectorAll("[data-d]").forEach(e=>draft[e.dataset.d]=e.value);document.querySelectorAll("[data-i][data-f]").forEach(e=>draft.items[+e.dataset.i][e.dataset.f]=e.value)}
@@ -632,18 +651,28 @@ const ACT={
   delrow(el){readDraftInputs();draft.items.splice(+el.dataset.i,1);render()},
   tog(el){readDraftInputs();const it=draft.items[+el.dataset.i];it.kind=it.kind==="anteilig"?"normal":"anteilig";render()},
   adddiff(){readDraftInputs();const sumC=draft.items.reduce((s,i)=>s+cents(num(i.amount)||0),0),diff=cents(num(draft.total))-sumC;draft.items.push({name:diff>0?"Trinkgeld / Differenz":"Rabatt / Differenz",qty:"1",amount:dec(diff/100),kind:"anteilig"});render()},
-  mem(el){readDraftInputs();const s=draft.members;s.has(el.dataset.id)?s.delete(el.dataset.id):s.add(el.dataset.id);render()},
-  async send(el){readDraftInputs();const d=draft;const items=[];
+  mem(el){const s=draft.members;s.has(el.dataset.id)?s.delete(el.dataset.id):s.add(el.dataset.id);render()},
+  next1(){readDraftInputs();const d=draft;const items=[],old=d.parsed||[];
     for(const it of d.items){if(!it.name.trim()&&!String(it.amount).trim())continue;const a=num(it.amount),q=num(it.qty)||1;
       if(a==null)return toast(`Bitte den Betrag bei „${it.name||"Position"}“ prüfen.`);if(q<=0)return toast("Die Stückzahl muss größer als 0 sein.");
-      items.push({name:it.name.trim()||"Position",qty:q,amount:Math.round(a*100)/100,kind:it.kind})}
+      const name=it.name.trim()||"Position",prev=old.find(o=>o.name===name&&Number(o.qty)===q);
+      items.push({name,qty:q,amount:Math.round(a*100)/100,kind:it.kind,mine:prev&&it.kind!=="anteilig"?Math.min(prev.mine||0,isUnit({qty:q})?q:1):0})}
     if(!items.length)return toast("Bitte mindestens eine Position eintragen.");if(!d.merchant.trim())return toast("Bitte das Lokal bzw. Geschäft eintragen.");
+    d.parsed=items;d.stage="mine";render();window.scrollTo(0,0)},
+  mtog(el){const it=draft.parsed[+el.dataset.i];it.mine=it.mine?0:1;render()},
+  mstep(el){const it=draft.parsed[+el.dataset.i];it.mine=Math.max(0,Math.min(Number(it.qty),+el.dataset.v));render()},
+  next2(){draft.stage="who";render();window.scrollTo(0,0)},
+  stepback(el,e){e.preventDefault();draft.stage=draft.stage==="who"?"mine":"review";render();window.scrollTo(0,0)},
+  memall(){const L=activeMembers().filter(p=>p.id!==S.me.id);if(draft.members.size===L.length)draft.members.clear();else L.forEach(p=>draft.members.add(p.id));render()},
+  async send(el){const d=draft,items=d.parsed;
+    const openN=items.filter(it=>it.kind!=="anteilig"&&(isUnit(it)?(it.mine||0)<Number(it.qty):!it.mine)).length;
+    if(openN&&!d.members.size)return toast("Bitte auswählen, wer dabei war – es sind noch Positionen offen.");
     el.disabled=true;el.textContent="Wird gesendet …";
     try{const id=await API.createBill({merchant:d.merchant.trim(),date:d.date||null,total:num(d.total),items,members:[...d.members],image:d.image||""});
       const b={merchant:d.merchant.trim()},sum=items.reduce((s,i)=>s+cents(i.amount),0);draft=null;location.hash="#/r/"+id;
-      setTimeout(()=>sheet(`<h3>Rechnung ist drinnen</h3><p class="muted" style="font-size:13.5px;margin-bottom:16px">Alle, die dabei waren, sehen sie jetzt in der App und können ihre Positionen antippen. Soll die Gruppe Bescheid bekommen?</p>
+      setTimeout(()=>sheet(`<h3>Rechnung ist drinnen</h3><p class="muted" style="font-size:13.5px;margin-bottom:16px">Deine Positionen sind abgehakt. Alle, die dabei waren, sehen jetzt nur noch die offenen Positionen und können ihre antippen. Soll die Gruppe Bescheid bekommen?</p>
         <div class="stack"><button class="btn green" data-act="wa" data-v="${esc(`Neue Rechnung in Chaoten Cash: ${b.merchant} (${eur(sum)}). Bitte tippt eure Positionen an:\n${APP_URL}#/r/${id}`)}">${IC.wa} In der WhatsApp-Gruppe melden</button><button class="btn" data-act="closesheet">Nicht nötig</button></div>`),300)}
-    catch(e){el.disabled=false;el.textContent="Rechnung an alle senden";throw e}},
+    catch(e){el.disabled=false;el.textContent="Nochmals senden";throw e}},
   async claim(el){const it=S.items.find(i=>i.id===el.dataset.id);const mine=S.claims.some(c=>c.item_id===it.id&&c.user_id===S.me.id);await API.setClaim(it.id,mine?0:1)},
   units(el){unitsSheet(el.dataset.id)},
   assign(el){assignSheet(el.dataset.id)},
