@@ -264,7 +264,8 @@ const todayISO=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISO
 const ibanClean=s=>String(s||"").replace(/\s/g,"").toUpperCase();
 const ibanFmt=s=>ibanClean(s).replace(/(.{4})/g,"$1 ").trim();
 function ibanMod(s){let m=0;for(const ch of s){const v=/[A-Z]/.test(ch)?String(ch.charCodeAt(0)-55):ch;for(const d of v)m=(m*10+ +d)%97}return m}
-function ibanValid(s){s=ibanClean(s);return /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)&&ibanMod(s.slice(4)+s.slice(0,4))===1}
+const IBAN_LEN={AT:20,DE:22,HR:21,IT:27,CH:21,SI:19,HU:28,CZ:24,SK:24,NL:18,BE:16,FR:27,ES:24,LI:21,LU:20,PL:28,GB:22};
+function ibanValid(s){s=ibanClean(s);const L=IBAN_LEN[s.slice(0,2)];return /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)&&(!L||s.length===L)&&ibanMod(s.slice(4)+s.slice(0,4))===1}
 function makeIban(cc,bban){return cc+String(98-ibanMod(bban+cc+"00")).padStart(2,"0")+bban}
 const uid=()=>crypto.randomUUID?crypto.randomUUID():"i"+Date.now().toString(36)+Math.random().toString(36).slice(2);
 const P=id=>S.profiles.find(p=>p.id===id);
@@ -323,7 +324,7 @@ const SAMPLE={merchant:"Hotel Brunner, Reiteralm",date:"2026-04-10",total:85.00,
  {name:"Weiß gespritzt 1/4",qty:2,amount:8.40},{name:"Peperonata",qty:2,amount:30.20},{name:"Trinkgeld",qty:1,amount:4.50,kind:"anteilig"}]};
 function demoSeed(){
   const ppl=[["u1","Thomas","L.",1,"19043002345732"],["u2","Michaela","D.",0,"20111822260701"],["u3","Gerlinde","M.",0,"32000000123458"],["u4","Wolfgang","M.",0,"12000516587010"],["u5","Nicole","T.",0,"34000000025474"],["u6","Christoph","B.",0,"60000000079100"],["u7","Ilse","M.",0,"20404000004020"],["u8","Jürgen","P.",0,""],["u9","Lisi","S.",0,""]];
-  const D={profiles:ppl.map(([id,f,l,a,b])=>({id,first_name:f,last_name:l,is_admin:!!a,active:true,must_setup:!b,iban:b?makeIban("AT",b):null})),bills:[],members:[],items:[],claims:[],payments:[]};
+  const D={profiles:ppl.map(([id,f,l,a,b])=>({id,first_name:f,last_name:l,is_admin:!!a,active:true,must_setup:!b,iban:b?makeIban("AT",b.padEnd(16,"0")):null})),bills:[],members:[],items:[],claims:[],payments:[]};
   const day=n=>new Date(Date.now()-n*864e5).toISOString();
   function bill(id,by,merchant,dAgo,status,members,items){D.bills.push({id,created_by:by,merchant,bill_date:day(dAgo).slice(0,10),total:null,status,has_image:true,created_at:day(dAgo),paid_at:status==="bezahlt"?day(dAgo-3):null});
     members.forEach(([u,done])=>D.members.push({bill_id:id,user_id:u,done}));
@@ -358,7 +359,7 @@ function fakeReceipt(D,bid){const b=D.bills.find(x=>x.id===bid),its=D.items.filt
   x.fillRect(28,y,W-56,1);y+=36;t("Summe in €",y,"left","bold 19px");t((its.reduce((s,i)=>s+cents(i.amount),0)/100).toFixed(2).replace(".",","),y,"right","bold 19px");
   y+=50;t("– Demo-Beleg –",y,"center","13px");return c.toDataURL("image/jpeg",.85)}
 function DemoAPI(){
-  const K="chaotencash_demo_v3";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
+  const K="chaotencash_demo_v4";let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demoSeed();
   let meId=localStorage.getItem(K+"_me")||"";
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
   const pub=()=>{save();S={...D,me:D.profiles.find(p=>p.id===meId&&p.active)||null};onData()};
@@ -375,6 +376,7 @@ function DemoAPI(){
     async setIban(iban){D.profiles.find(x=>x.id===me()).iban=ibanClean(iban)||null;pub()},
     async changePin(){toast("In der Demo gibt es keine PIN.")},
     async scan(){await new Promise(r=>setTimeout(r,1700));return JSON.parse(JSON.stringify(SAMPLE))},
+    async scanIban(){await new Promise(r=>setTimeout(r,1200));toast("Demo: Beispiel-IBAN – im Echtbetrieb liest die KI dein Foto.");return{iban:"AT611904300234573201"}},
     async createBill(d){const id=uid(),m=me();D.bills.push({id,created_by:m,merchant:d.merchant,bill_date:d.date||null,total:d.total,status:"auswahl",has_image:!!d.image,created_at:new Date().toISOString(),paid_at:null});
       d.items.forEach((it,k)=>D.items.push({id:uid(),bill_id:id,pos:k+1,name:it.name,qty:it.qty,amount:it.amount,kind:it.kind||"normal"}));
       [...new Set([m,...d.members])].forEach(u=>D.members.push({bill_id:id,user_id:u,done:u===m}));
@@ -434,6 +436,8 @@ function LiveAPI(){
     setup:(pin,iban)=>after(rpc("cc_setup",{p_pin:pin,p_iban:iban||""})),
     setIban:iban=>after(rpc("cc_set_iban",{p_iban:iban||""})),
     changePin:(o,n)=>rpc("cc_change_pin",{p_old:o,p_new:n}),
+    async scanIban(dataUrl){const{data,error}=await sb.functions.invoke("scan",{body:{image:dataUrl.split(",")[1],mediaType:"image/jpeg",mode:"iban"}});
+      if(error){let m="Die IBAN konnte nicht gelesen werden.";try{const j=await error.context.json();if(j.error)m=j.error}catch(e){}throw new Error(m)}return data},
     async scan(dataUrl){const{data,error}=await sb.functions.invoke("scan",{body:{image:dataUrl.split(",")[1],mediaType:"image/jpeg"}});
       if(error){let m="Der KI-Scan hat nicht geklappt.";try{const j=await error.context.json();if(j.error)m=j.error}catch(e){}throw new Error(m)}
       if(data.error)throw new Error(data.error);return data},
@@ -496,7 +500,7 @@ function renderSetup(){const me=S.me,needIban=!me.is_admin;
   $("#app").innerHTML=`<div class="login" style="padding-top:calc(40px + env(safe-area-inset-top))"><div class="eyebrow">Erste Anmeldung</div><h1 style="margin:6px 0 18px">Willkommen, ${esc(me.first_name)}!</h1>
   ${DEMO?"":`<label class="field"><span>Deine neue PIN (4 bis 8 Ziffern)</span><input class="inp" id="spin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></label>
   <label class="field"><span>PIN wiederholen</span><input class="inp" id="spin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></label>`}
-  <label class="field"><span>Deine IBAN${needIban?"":" (empfohlen)"}</span><input class="inp" id="siban" placeholder="AT.. .... .... .... ...." autocomplete="off" autocapitalize="characters" value="${esc(ibanFmt(me.iban))}"></label>
+  <label class="field"><span>Deine IBAN${needIban?"":" (empfohlen)"}</span><input class="inp" id="siban" placeholder="AT.. .... .... .... ...." autocomplete="off" autocapitalize="characters" value="${esc(ibanFmt(me.iban))}"></label><div style="margin:-4px 0 14px">${ibanScanBtn("siban")}</div>
   <div class="note">Deine IBAN wird nur angezeigt, damit die anderen sie mit einem Tipp kopieren und in ihre Bank-App einfügen können. Sie ist mit keinem Konto verknüpft, es wird nichts automatisch abgebucht.</div>
   <button class="btn dark" data-act="setup">Speichern und loslegen</button>
   <p class="hint center"><span class="linkbtn" data-act="logout">Abmelden</span></p></div>`}
@@ -682,6 +686,14 @@ function pageNew(){if(!draft)draft=newDraft("review");const d=draft,me=S.me.id;
   <div class="stack" style="margin-top:22px"><button class="btn dark" data-act="next1">Weiter: Deine Positionen</button></div>`}
 function diffHtml(){const d=draft,sumC=d.items.reduce((s,i)=>s+cents(num(i.amount)||0),0),totC=num(d.total)!=null?cents(num(d.total)):null,diff=totC!=null?totC-sumC:0;
   return totC!=null&&diff!==0?`<div class="note red">Differenz zum Beleg: ${eur(diff)}. <span class="linkbtn" data-act="adddiff" style="color:var(--red)">Als eigene Position übernehmen</span></div>`:totC!=null&&d.items.length?'<div class="note green">Passt genau zur Summe laut Beleg.</div>':""}
+const ibanScanBtn=id=>`<label class="btn filebtn">${IC.cam} IBAN per Foto scannen<input type="file" accept="image/*" data-ibanfile="${id}"></label>`;
+async function scanIbanTo(file,id,btn){const old=btn?btn.innerHTML:"";
+  try{if(btn){btn.style.pointerEvents="none";btn.firstChild&&(btn.childNodes[1].textContent=" Wird gelesen …")}
+    const img=await compress(file,1600,.85),r=await API.scanIban(img),iban=ibanClean(r&&r.iban);
+    if(!iban)throw new Error("Auf dem Foto wurde keine IBAN gefunden. Bitte schärfer fotografieren oder eintippen.");
+    const el=document.getElementById(id);if(el){el.value=ibanFmt(iban);el.classList.toggle("bad",!ibanValid(iban))}
+    toast(ibanValid(iban)?"IBAN erkannt – bitte kurz prüfen und speichern.":"IBAN erkannt, aber die Prüfziffer stimmt nicht. Bitte kontrollieren.")}
+  catch(e){toast(e.message)}finally{if(btn){btn.style.pointerEvents="";btn.innerHTML=old}}}
 function readDraftInputs(){if(!draft)return;document.querySelectorAll("[data-d]").forEach(e=>draft[e.dataset.d]=e.value);document.querySelectorAll("[data-i][data-f]").forEach(e=>draft.items[+e.dataset.i][e.dataset.f]=e.value)}
 function loadImage(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("Das Bild konnte nicht gelesen werden."));im.src=u})}
 async function compress(file,max=1800,q=.82){const im=await loadImage(file),s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)}
@@ -794,7 +806,7 @@ const ACT={
     else t=`Erinnerung „${b.merchant}“ in Chaoten Cash – noch offen:\n${I.debts.filter(d=>!d.pay||d.pay.status!=="bestaetigt").map(d=>`${first(d.user)}: ${eur(d.cents)}`).join("\n")}`;
     wa(t+`\n${APP_URL}#/r/${b.id}`)},
   mine(el){sessionStorage.setItem("cc_mine",el.dataset.v);render()},
-  editiban(){sheet(`<h3>IBAN ändern</h3><label class="field" style="margin-top:12px"><span>IBAN</span><input class="inp" id="eiban" value="${esc(ibanFmt(S.me.iban))}" autocapitalize="characters"></label><button class="btn dark" data-act="saveiban">Speichern</button>`)},
+  editiban(){sheet(`<h3>IBAN ändern</h3><label class="field" style="margin-top:12px"><span>IBAN</span><input class="inp" id="eiban" value="${esc(ibanFmt(S.me.iban))}" autocapitalize="characters"></label><div class="stack">${ibanScanBtn("eiban")}<button class="btn dark" data-act="saveiban">Speichern</button></div>`)},
   async saveiban(){const v=$("#eiban").value;if(v&&!ibanValid(v))return toast("Diese IBAN stimmt nicht. Bitte prüfen.");await API.setIban(ibanClean(v));closeSheet();toast("IBAN gespeichert")},
   editpin(){sheet(`<h3>PIN ändern</h3><label class="field" style="margin-top:12px"><span>Aktuelle PIN</span><input class="inp" id="op" type="password" inputmode="numeric"></label><label class="field"><span>Neue PIN (4–8 Ziffern)</span><input class="inp" id="np" type="password" inputmode="numeric"></label><button class="btn dark" data-act="savepin">Speichern</button>`)},
   async savepin(){const n=$("#np").value.trim();if(!/^\d{4,8}$/.test(n))return toast("Die PIN braucht 4 bis 8 Ziffern.");await API.changePin($("#op").value.trim(),n);closeSheet();toast("PIN geändert")},
@@ -812,6 +824,7 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if
   if(el.tagName==="A")e.preventDefault();if(el._busy)return;el._busy=true;Promise.resolve(run(()=>f(el,e))).finally(()=>{el._busy=false})});
 document.addEventListener("change",e=>{const t=e.target;
   if(t.dataset.file&&t.files&&t.files[0]){startScan(t.files[0]);t.value=""}
+  if(t.dataset.ibanfile&&t.files&&t.files[0]){scanIbanTo(t.files[0],t.dataset.ibanfile,t.closest("label"));t.value=""}
   if(t.dataset.chg==="demouser")run(()=>API.login(t.value))});
 document.addEventListener("input",e=>{const t=e.target;if(!draft)return;
   if(t.dataset.d){draft[t.dataset.d]=t.value;if(t.dataset.d==="total")softSum()}
