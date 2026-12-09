@@ -142,6 +142,18 @@ h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-wei
 .demo + .wrap .topbar{padding-top:12px}
 .nodabei{flex:none;padding:6px 14px;border:1.5px solid var(--ink);border-radius:14px;background:#fff;font-size:12.5px;font-weight:600;line-height:1.25;text-align:center}
 .nodabei:active{background:var(--gold-bg)}
+.hbox{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.hbox.red{border-color:#EBCFCB}.hbox.green{border-color:#CFE5D7}
+.hhead{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.hbox.red .hhead{background:var(--red-bg)}.hbox.green .hhead{background:var(--green-bg)}
+.hhead .dot{width:8px;height:8px;border-radius:50%}.hbox.red .dot{background:var(--red)}.hbox.green .dot{background:var(--green)}
+.hhead .ht{font-family:"Cormorant Garamond",serif;font-size:22px;font-weight:600;line-height:1}
+.hbox.red .ht,.hbox.red .hsum{color:var(--red)}.hbox.green .ht,.hbox.green .hsum{color:var(--green)}
+.hhead .hsum{margin-left:auto;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+.hrow{display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid var(--line2)}
+.hrow .amt{margin-left:auto;font-size:15px}.hrow .amt.red{color:var(--red)}.hrow .amt.green{color:var(--green)}
+.hrow .chev{color:var(--gold);font-size:19px;margin-left:2px}
+.hnone{padding:13px 16px;border-top:1px solid var(--line2);font-size:13px;color:var(--muted)}
 .settle{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .srow{padding:12px 14px;border-bottom:1px solid var(--line2)}
 .srow:last-child{border-bottom:0}
@@ -446,7 +458,7 @@ function LiveAPI(){
 function route(){const h=(location.hash||"#/").slice(2).split("/");return{page:h[0]||"",arg:h[1]||""}}
 function onData(){READY=true;const r=route();if(r.page==="neu"&&draft&&draft.stage!=="pick")return;render()}
 function header(){return`<header class="top"><div class="logo">Chaoten <b>Cash</b></div><a class="avatar" href="#/profil" aria-label="Profil">${esc(ini(S.me.id))}</a></header>`}
-function nav(page){const T=tasks().filter(t=>t.cls!=="grey").length;
+function nav(page){const H=homeLists(),T=H.dran.length+H.get.reduce((a,e)=>a+(e.conf||0),0);
   const L=[["","Start",IC.home],["rechnungen","Offen",IC.list],["archiv","Archiv",IC.arch],["gruppe","Gruppe",IC.users]];
   const n=$("#nav");n.hidden=false;n.innerHTML=`<div class="in">${L.map(([p,l,i])=>`<a href="#/${p}" class="${page===p?"on":""}">${i}<span>${l}</span>${p===""&&T?`<span class="bd">${T}</span>`:""}</a>`).join("")}</div>`}
 function demoBar(){const el=$("#demobar");if(!DEMO){el.className="";el.innerHTML="";return}
@@ -506,17 +518,26 @@ function balances(){const me=S.me.id;let owe=0,get=0;
 function billCard(b){const I=info(b),paid=b.status==="bezahlt";
   const prog=b.status==="auswahl"?`${I.its.length-I.open.length} von ${I.its.length} vergeben`:b.status==="zahlung"?`${I.debts.filter(d=>d.pay?.status==="bestaetigt").length} von ${I.debts.length} bezahlt`:`bezahlt ${fmtDate(b.paid_at)}`;
   return`<a class="card ${paid?"green":"red"}" href="#/r/${b.id}"><div class="row"><div style="min-width:0"><div class="ttl">${esc(b.merchant||"Rechnung")}</div><div class="sub">${fmtDate(b.bill_date||b.created_at)} · bezahlt von ${esc(I.isCreator?"dir":first(b.created_by))}</div></div><div class="r"><div class="amt">${eur(I.sum)}</div>${pill(b)}</div></div>
-  <div class="foot"><span>${prog}</span>${I.mine?`<span>Dein Anteil <b>${eur(I.mine)}</b></span>`:I.part.includes(S.me.id)?"":"<span>nicht dabei</span>"}</div></a>`}
+  <div class="foot"><span>${prog}</span>${I.mine?`<span>Dein Anteil <b>${eur(I.mine)}</b></span>`:""}</div></a>`}
 const sortBills=a=>a.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
 
-function pageHome(){const T=tasks(),B=balances(),run=sortBills(S.bills.filter(b=>b.status!=="bezahlt"));
+function homeLists(){const me=S.me.id,dran=[],get=[];
+  for(const b of sortBills(S.bills.filter(x=>x.status!=="bezahlt"))){const I=info(b),d=I.debts.find(x=>x.user===me);
+    if(b.status==="zahlung"&&d&&!d.pay)dran.push({b,sub:`an ${first(b.created_by)}`,c:d.cents});
+    else if(b.status==="auswahl"&&!I.isCreator&&I.mine&&!I.myDone&&!settled(S,b.id,me))dran.push({b,sub:"Auswahl abschließen",c:I.mine});
+    if(I.isCreator){const out=I.debts.filter(x=>x.pay?.status!=="bestaetigt"),c=out.reduce((a,x)=>a+x.cents,0),conf=out.filter(x=>x.pay).length;
+      if(b.status==="auswahl"||out.length)get.push({b,sub:b.status==="auswahl"?`Auswahl läuft · ${I.its.length-I.open.length}/${I.its.length} vergeben`:out.map(x=>first(x.user)).join(", "),c,conf})}}
+  return{dran,get}}
+function pageHome(){const{dran,get}=homeLists(),sum=a=>a.reduce((x,y)=>x+y.c,0);
+  const row=(e,cls)=>`<a class="hrow" href="#/r/${e.b.id}"><div style="min-width:0"><div class="ttl">${esc(e.b.merchant||"Rechnung")}</div><div class="sub">${esc(e.sub)}${e.conf?` · <b style="color:var(--green)">${e.conf} bestätigen</b>`:""}</div></div><div class="amt ${cls}">${e.c?eur(e.c):""}</div><span class="chev">›</span></a>`;
   return`${header()}
-  <label class="cta"><input type="file" accept="image/*" capture="environment" data-file="1"><span class="ic">${IC.cam}</span><span><span class="t">Neue Rechnung scannen</span><span class="s" style="display:block">Foto machen – die KI erkennt alle Positionen</span></span></label>
+  <label class="cta"><input type="file" accept="image/*" capture="environment" data-file="1"><span class="ic">${IC.cam}</span><span><span class="t">Neue Rechnung scannen</span></span></label>
   <div class="sublinks"><label class="filebtn"><input type="file" accept="image/*" data-file="1">Foto aus der Galerie</label><a href="#/neu" data-act="manual">Ohne Foto erfassen</a></div>
-  <div class="bal"><div class="${B.owe?"red":""}"><span>Du schuldest</span><strong>${eur(B.owe)}</strong></div><div class="${B.get?"green":""}"><span>Du bekommst</span><strong>${eur(B.get)}</strong></div></div>
-  <h2>Zu erledigen ${T.length?`<small>${T.length}</small>`:""}</h2>
-  ${T.length?T.map(t=>`<a class="card ${t.cls}" href="#/r/${t.b.id}"><div class="row"><div style="min-width:0"><div class="ttl">${esc(t.t)}</div><div class="sub">${esc(t.s)}</div></div>${t.a?`<div class="amt ${t.ac||""}">${t.a}</div>`:""}</div></a>`).join(""):'<div class="empty">Alles erledigt – nichts offen.</div>'}
-  <h2>Laufende Rechnungen</h2>${run.length?run.slice(0,6).map(billCard).join(""):'<div class="empty">Keine offenen Rechnungen.</div>'}`}
+  <section class="hbox red"><div class="hhead"><span class="dot"></span><span class="ht">Du bist dran</span><span class="hsum">${eur(sum(dran))}</span></div>
+  ${dran.length?dran.map(e=>row(e,"red")).join(""):'<div class="hnone">Nichts zu zahlen.</div>'}</section>
+  <section class="hbox green"><div class="hhead"><span class="dot"></span><span class="ht">Du bekommst Geld</span><span class="hsum">${eur(sum(get))}</span></div>
+  ${get.length?get.map(e=>row(e,"green")).join(""):'<div class="hnone">Keine offenen Beträge.</div>'}</section>
+  <div class="center" style="margin-top:18px"><a class="linkbtn" href="#/rechnungen">Alle offenen Rechnungen</a></div>`}
 
 function pageList(arch){let L=sortBills(S.bills.filter(b=>arch?b.status==="bezahlt":b.status!=="bezahlt"));
   const onlyMine=arch&&sessionStorage.getItem("cc_mine")!=="0";if(onlyMine)L=L.filter(b=>info(b).part.includes(S.me.id));
@@ -536,7 +557,7 @@ function pageOpen(){const me=S.me.id,L=sortBills(S.bills.filter(b=>b.status!=="b
   h+=sec("red","Du bist dran","Positionen auswählen oder bezahlen",todo.length)+(todo.length?todo.map(([b,I,t,a])=>card(b,I,"red",t,a||null,"red",`<span>bezahlt von ${esc(I.isCreator?"dir":first(b.created_by))}</span><span>Gesamt <b>${eur(I.sum)}</b></span>`)).join(""):'<div class="empty">Bei dir ist nichts offen.</div>');
   h+=sec("green","Du bekommst Geld","Rechnungen, die du bezahlt hast",get.length)+(get.length?get.map(([b,I])=>{const out=I.debts.filter(x=>x.pay?.status!=="bestaetigt"),sum=out.reduce((s,x)=>s+x.cents,0),rep=out.filter(x=>x.pay).length;
     return b.status==="auswahl"?card(b,I,"green","Auswahl läuft noch",null,"",`<span>${I.its.length-I.open.length} von ${I.its.length} Positionen vergeben</span>`):card(b,I,"green",`${out.length} Person${out.length>1?"en":""} zahlen noch`,sum,"green",`<span>${out.map(x=>esc(first(x.user))).join(", ")}</span>${rep?`<span><b>${rep}</b> zu bestätigen</span>`:""}`)}).join(""):'<div class="empty">Du wartest auf kein Geld.</div>');
-  if(rest.length)h+=sec("grey","Sonstige","Warten auf andere oder du warst nicht dabei",rest.length)+rest.map(([b,I])=>{const d=I.debts.find(x=>x.user===S.me.id);return card(b,I,"grey",d&&d.pay?"Deine Zahlung wird bestätigt":I.part.includes(S.me.id)?"Warten auf die anderen":"Du warst nicht dabei",d?d.cents:null,"",`<span>bezahlt von ${esc(first(b.created_by))}</span>`)}).join("");
+  if(rest.length)h+=sec("grey","Sonstige","Laufende Rechnungen der Gruppe",rest.length)+rest.map(([b,I])=>{const d=I.debts.find(x=>x.user===S.me.id);return card(b,I,"grey",d&&d.pay?"Deine Zahlung wird bestätigt":b.status==="auswahl"?"Auswahl läuft":"Zahlung läuft",d?d.cents:null,"",`<span>bezahlt von ${esc(first(b.created_by))}</span>`)}).join("");
   return h}
 function itemRow(b,it,I){const me=S.me.id,cl=claimsOf(S,it.id),C=cents(it.amount),sel=b.status==="auswahl";
   if(it.kind==="anteilig")return`<div class="item ro"><span class="chk auto">%</span><div class="iname">${esc(it.name)}<div class="who">wird anteilig auf alle aufgeteilt</div></div><div class="iamt">${eur(C)}</div></div>`;
