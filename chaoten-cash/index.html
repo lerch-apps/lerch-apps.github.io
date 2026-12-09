@@ -289,7 +289,7 @@ const CONFIG={supabaseUrl:"https://sxtboievukvdepxavdpa.supabase.co",supabaseKey
 /* ================================================================================ */
 const DEMO=!CONFIG.supabaseUrl||/[?&]demo\b/.test(location.search);
 const APP_URL=location.origin+location.pathname+(DEMO&&CONFIG.supabaseUrl?"?demo":"");
-const BUILD="b-20261209-161240";
+const BUILD="b-20261209-161410";
 /* Neue Version automatisch laden: Handys halten die Seite sonst bis zu 10 Minuten im Zwischenspeicher */
 async function checkUpdate(){try{if(draft)return;const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/\nconst BUILD="([^"]+)"/);
   if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);q.set("v",m[1]);location.replace(location.pathname+"?"+q.toString()+location.hash)}}catch(e){}}
@@ -322,7 +322,13 @@ const activeMembers=()=>S.profiles.filter(p=>p.active).sort((a,b)=>(a.last_name+
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2600)}
 async function copy(text,label){try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}toast((label||"Text")+" kopiert")}
 function normPhone(x){let s=String(x||"").trim().replace(/[^\d+]/g,"");if(!s)return"";if(s.startsWith("+"))s=s.slice(1);else if(s.startsWith("00"))s=s.slice(2);else if(s.startsWith("0"))s="43"+s.slice(1);return s.replace(/\D/g,"")}
-const phoneFmt=s=>s?"+"+s.replace(/^(\d{2})(\d{3,4})(\d+)$/,"$1 $2 $3"):"";
+/* +43 664 9261861 · +43 1 2143317 · +385 91 1234567 · +49 151 12345678 */
+function phoneFmt(x){const s=String(x||"").replace(/\D/g,"");if(!s)return"";let m;
+  if((m=s.match(/^43(6\d\d)(\d+)$/))||(m=s.match(/^43(1)(\d+)$/)))return`+43 ${m[1]} ${m[2]}`;
+  if(m=s.match(/^385(9\d|1)(\d+)$/))return`+385 ${m[1]} ${m[2]}`;
+  if(m=s.match(/^49(1[5-7]\d)(\d+)$/))return`+49 ${m[1]} ${m[2]}`;
+  if(m=s.match(/^(43|49|41|39|385|386|36|420|421)(\d+)$/))return`+${m[1]} ${m[2]}`;
+  return"+"+s}
 const MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 function openWA(phone,text){const ph=phone?normPhone(phone):"",t=text?encodeURIComponent(text):"";
   const web="https://wa.me/"+ph+(t?"?text="+t:"");
@@ -565,7 +571,7 @@ function renderSetup(){const me=S.me,needIban=!me.is_admin;
   ${DEMO?"":`<label class="field"><span>Deine neue PIN (4 bis 8 Ziffern)</span><input class="inp" id="spin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></label>
   <label class="field"><span>PIN wiederholen</span><input class="inp" id="spin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></label>`}
   <label class="field"><span>Deine IBAN${needIban?"":" (empfohlen)"}</span><input class="inp" id="siban" placeholder="AT.. .... .... .... ...." autocomplete="off" autocapitalize="characters" value="${esc(ibanFmt(me.iban))}"></label><div style="margin:-4px 0 14px">${ibanScanBtn("siban")}</div>
-  <label class="field"><span>Deine Handynummer (für WhatsApp-Erinnerungen)</span><input class="inp" id="sphone" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(me.phone?"+"+me.phone:"")}"></label>
+  <label class="field"><span>Deine Handynummer (für WhatsApp-Erinnerungen)</span><input class="inp" id="sphone" type="tel" inputmode="tel" placeholder="+43 664 1234567" value="${esc(phoneFmt(me.phone))}"></label>
   <div class="note">Deine IBAN wird nur angezeigt, damit die anderen sie mit einem Tipp kopieren und in ihre Bank-App einfügen können. Sie ist mit keinem Konto verknüpft, es wird nichts automatisch abgebucht.</div>
   <button class="btn dark" data-act="setup">Speichern und loslegen</button>
   <p class="hint center"><span class="linkbtn" data-act="logout">Abmelden</span></p></div>`}
@@ -848,7 +854,7 @@ function codeSheet(id,code){const p=P(id),name=p?p.first_name:"";
 function memberSheet(id){const p=P(id),self=id===S.me.id;
   sheet(`<h3>${esc(p.first_name)} ${esc(p.last_name)}</h3><p class="muted" style="font-size:13px;margin-bottom:14px">${p.must_setup?"Hat sich noch nicht angemeldet.":"Angemeldet"}${p.iban?" · IBAN hinterlegt":" · keine IBAN"}</p>
   <label class="field"><span>Vorname</span><input class="inp" id="mf" value="${esc(p.first_name)}"></label><label class="field"><span>Nachname</span><input class="inp" id="ml" value="${esc(p.last_name)}"></label>
-  <label class="field"><span>Handynummer (WhatsApp)</span><input class="inp" id="mp" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(p.phone?"+"+p.phone:"")}"></label>
+  <label class="field"><span>Handynummer (WhatsApp)</span><input class="inp" id="mp" type="tel" inputmode="tel" placeholder="+43 664 1234567" value="${esc(phoneFmt(p.phone))}"></label>
   <label class="field"><span>E-Mail</span><input class="inp" id="me" type="email" inputmode="email" autocapitalize="off" value="${esc(p.email||"")}"></label>
   <div class="stack"><button class="btn dark" data-act="rename" data-id="${id}">Speichern</button>
   <button class="btn" data-act="newcode" data-id="${id}">Neuen Startcode erzeugen</button>
@@ -866,7 +872,7 @@ const ACT={
   copy(el){copy(el.dataset.v,el.dataset.l)},
   wa(el){wa(el.dataset.v,el.dataset.p)},
   wachat(el){openWA(el.dataset.p)},
-  editphone(){sheet(`<h3>Handynummer</h3><p class="muted" style="font-size:13px">Damit dich die anderen per WhatsApp an offene Positionen erinnern können.</p><label class="field" style="margin-top:12px"><span>Handynummer</span><input class="inp" id="ephone" type="tel" inputmode="tel" placeholder="0664 123 45 67" value="${esc(S.me.phone?"+"+S.me.phone:"")}"></label><button class="btn dark" data-act="savephone">Speichern</button>`)},
+  editphone(){sheet(`<h3>Handynummer</h3><p class="muted" style="font-size:13px">Damit dich die anderen per WhatsApp an offene Positionen erinnern können.</p><label class="field" style="margin-top:12px"><span>Handynummer</span><input class="inp" id="ephone" type="tel" inputmode="tel" placeholder="+43 664 1234567" value="${esc(phoneFmt(S.me.phone))}"></label><button class="btn dark" data-act="savephone">Speichern</button>`)},
   async savephone(){const ph=normPhone($("#ephone").value);if(ph&&ph.length<9)return toast("Bitte die Nummer prüfen.");await API.setPhone(ph);closeSheet();toast("Handynummer gespeichert")},
   rsel(el){const id=el.dataset.id;REM.has(id)?REM.delete(id):REM.set(id,1);render()},
   cashsheet(el){const b=S.bills.find(x=>x.id===el.dataset.id);const L=activeMembers().filter(p=>p.id!==b.created_by&&!settled(S,b.id,p.id));
