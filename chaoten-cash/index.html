@@ -274,6 +274,12 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .ghead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 .invbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid #CFE5D7;background:#fff;color:#1F7A45;border-radius:999px;padding:7px 12px;font:600 12.5px Inter,sans-serif;margin-bottom:10px;white-space:nowrap;cursor:pointer}.invbtn svg{width:15px;height:15px}
 .top{position:sticky;top:0;z-index:30;background:var(--bg);margin:0 -18px 20px;padding-left:18px;padding-right:18px}
+.qrcard{display:flex;gap:16px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:6px 0 14px;position:relative}
+.qrcard:before{content:"";position:absolute;inset:5px;border:1px solid rgba(168,131,74,.35);border-radius:12px;pointer-events:none}
+.qrimg{flex:none;width:132px;height:132px}.qrimg svg{width:100%;height:100%;display:block}
+.qrtx{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);align-items:flex-start}.qrtx b{color:var(--ink);font-size:14px;font-weight:600}
+.qrtx code{font-size:12px;color:var(--gold);word-break:break-all}
+@media(max-width:360px){.qrcard{flex-direction:column;text-align:center}.qrtx{align-items:center}}
 </style>
 </head>
 <body>
@@ -289,7 +295,7 @@ const CONFIG={supabaseUrl:"https://sxtboievukvdepxavdpa.supabase.co",supabaseKey
 /* ================================================================================ */
 const DEMO=!CONFIG.supabaseUrl||/[?&]demo\b/.test(location.search);
 const APP_URL=location.origin+location.pathname+(DEMO&&CONFIG.supabaseUrl?"?demo":"");
-const BUILD="b-20261209-161410";
+const BUILD="b-20261209-161850";
 /* Neue Version automatisch laden: Handys halten die Seite sonst bis zu 10 Minuten im Zwischenspeicher */
 async function checkUpdate(){try{if(draft)return;const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/\nconst BUILD="([^"]+)"/);
   if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);q.set("v",m[1]);location.replace(location.pathname+"?"+q.toString()+location.hash)}}catch(e){}}
@@ -795,6 +801,7 @@ function pageProfile(){const me=S.me;
   <div class="field"><span>Meine Handynummer (für WhatsApp-Erinnerungen)</span>${me.phone?`<div class="ibanbox"><code>${esc(phoneFmt(me.phone))}</code></div>`:'<div class="note">Noch keine Handynummer hinterlegt.</div>'}</div>
   <div class="stack"><button class="btn" data-act="editphone">Handynummer ${me.phone?"ändern":"eintragen"}</button><button class="btn" data-act="editiban">IBAN ändern</button>${DEMO?"":'<button class="btn" data-act="editpin">PIN ändern</button>'}</div>
   <h2>Als App installieren</h2>
+  <div class="qrcard"><div class="qrimg">${qrSvg(APP_URL)}</div><div class="qrtx"><b>Mit der Handykamera scannen</b><span>Öffnet Chaoten Cash am Handy – dann wie unten beschrieben zum Startbildschirm hinzufügen.</span><code>${esc(APP_URL.replace(/^https?:\/\//,""))}</code><button class="copy" data-act="copy" data-v="${esc(APP_URL)}" data-l="Link">${IC.copy} Link kopieren</button></div></div>
   <ol class="steps"><li><b>Handy, Firefox:</b> Menü ⋮ → „Zum Startbildschirm hinzufügen“.</li><li><b>iPhone, Safari:</b> Teilen-Symbol → „Zum Home-Bildschirm“.</li><li><b>Android, Chrome:</b> Menü ⋮ → „App installieren“.</li><li><b>Mac, Chrome:</b> Menü ⋮ → „Streamen, speichern und teilen“ → „Seite als App installieren“.</li></ol>
   <div class="stack" style="margin-top:22px"><button class="btn" data-act="share">${IC.wa} App-Link an Freunde schicken</button><button class="btn redl" data-act="logout">Abmelden</button>${DEMO?'<button class="btn" data-act="demoreset">Demo zurücksetzen</button>':""}</div>
   <p class="hint center">Chaoten Cash${DEMO?" · Demo-Modus":""}</p>`}
