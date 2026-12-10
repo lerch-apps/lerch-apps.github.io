@@ -15,6 +15,7 @@ Sammlung der Web-Apps von Thomas Lerch. Immer auf Deutsch antworten, Anrede Du.
 - **Hotel Vienna** verlinkt auf Claude-Artifacts (laufen auf claude.ai, brauchen Thomas' Claude-Anmeldung; Links sind privat, enthalten aber keine Daten):
   - Hotel Vienna Finanz → https://claude.ai/artifact/HSiBMqAjiwTuUvUbfe9JJz (Symbol `icons/hv-finanz.png`, rotes Logo mit Bordeaux-Verlauf)
   - Hotel Vienna – Umsatz & Auslastung → https://claude.ai/artifact/NfRH85SZFnQLztg5gG8shU (Symbol `icons/hv-umsatz.png`, schwarzes Logo mit Gold)
+  - Hotel Vienna Intern (Haus-App fürs Team) → https://claude.ai/artifact/Jdnxkt5qkpF6vcv8JSFLf9 (Symbol `icons/hv-intern.png`, Gold-Logo auf Anthrazit-Grau-Verlauf)
 - Weitere Dashboards als Karte mit `target="_blank"` ergänzen; Symbol nach `icons/`.
 
 ## Apps
