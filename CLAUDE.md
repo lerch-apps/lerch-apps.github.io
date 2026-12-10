@@ -7,6 +7,14 @@ Sammlung der Web-Apps von Thomas Lerch. Immer auf Deutsch antworten, Anrede Du.
 - Jede App liegt in einem **eigenen Unterordner** (z. B. `chaoten-cash/`) und bekommt auf der Startseite eine Karte.
 - Neue App: Unterordner anlegen, `manifest.json` + `icon-180/192/512.png`, Karte in `index.html` ergänzen.
 
+## Startseite als App
+- Die Startseite selbst ist installierbar („Lerch Apps“): `manifest.json` im Hauptordner, Symbole `icon-180/192/512.png`, `apple-touch-icon.png`, `favicon.png` (Monogramm „LA“, Schwarz/Gold auf Creme).
+- Gruppen auf der Startseite: **Hotel Vienna** und **Privat**.
+- **Hotel Vienna** verlinkt auf Claude-Artifacts (laufen auf claude.ai, brauchen Thomas' Claude-Anmeldung; Links sind privat, enthalten aber keine Daten):
+  - Hotel Vienna Finanz → https://claude.ai/artifact/HSiBMqAjiwTuUvUbfe9JJz (Symbol `icons/hv-finanz.png`, schwarzes Logo)
+  - Hotel Vienna – Umsatz & Auslastung → https://claude.ai/artifact/NfRH85SZFnQLztg5gG8shU (Symbol `icons/hv-umsatz.png`, Bordeaux-Logo)
+- Weitere Dashboards als Karte mit `target="_blank"` ergänzen; Symbol nach `icons/`.
+
 ## Apps
 ### Chaoten Cash (`chaoten-cash/`)
 - Rechnungen der Freundesgruppe scannen (KI), Positionen aufteilen, Zahlungen rot/grün, Archiv. Live: https://lerch-apps.github.io/chaoten-cash/
