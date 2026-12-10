@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lerch Apps</title>
-<meta name="theme-color" content="#F7F5F0">
+<meta name="theme-color" content="#1B1C1F">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -12,42 +12,44 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lerch Apps">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700;1,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F7F5F0;--ink:#25272B;--muted:#8B877F;--line:#E7E2D8;--gold:#A8864E;--gold-l:#D6BF92}
+:root{--bg1:#2B2D31;--bg2:#151618;--ink:#ECEAE4;--muted:#A9A59C;--line:rgba(228,201,133,.28);--gold:#E4C985;--gold-d:#C29E57;--neon:#29E6F0}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:480px;margin:0 auto;padding:calc(64px + env(safe-area-inset-top)) 22px 48px;min-height:100vh}
-.eyebrow{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:600}
-h1{font-family:"Cormorant Garamond",serif;font-weight:600;font-size:44px;line-height:1;margin:10px 0 14px}
-h1 b{color:var(--gold);font-weight:600}
-.rule{width:44px;height:1px;background:var(--gold);margin:0 0 34px}
-.app{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;text-decoration:none;color:inherit;margin-bottom:12px;transition:border-color .2s}
-.app:hover{border-color:var(--gold-l)}
-.app img{width:58px;height:58px;border-radius:14px;border:1px solid var(--line);flex:none}
-.app .t{font-family:"Cormorant Garamond",serif;font-size:23px;font-weight:600;line-height:1.1}
-.app .s{font-size:13px;color:var(--muted);margin-top:3px}
-.app .go{margin-left:auto;color:var(--gold);font-size:20px}
-.group{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:600;margin:28px 0 12px;display:flex;align-items:center;gap:12px}
+html{background:var(--bg2)}
+body{min-height:100vh;background:radial-gradient(120% 70% at 50% 0%,#34363B 0%,#222326 45%,#151618 100%) fixed;color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:480px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))}
+.logo{display:block;width:100%;max-width:340px;height:auto;margin:0 auto 22px;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45))}
+.rule{display:flex;align-items:center;gap:12px;justify-content:center;margin:0 0 28px}
+.rule:before,.rule:after{content:"";height:1px;width:56px;background:linear-gradient(90deg,transparent,var(--gold-d))}
+.rule:after{background:linear-gradient(90deg,var(--gold-d),transparent)}
+.rule span{width:6px;height:6px;border-radius:50%;background:var(--neon);box-shadow:0 0 6px var(--neon),0 0 14px var(--neon)}
+.group{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;margin:26px 0 12px;display:flex;align-items:center;gap:12px}
 .group:after{content:"";flex:1;height:1px;background:var(--line)}
 .rule+.group{margin-top:0}
-.app .ext{font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:.02em}
-.soon{border-style:dashed;background:none;color:var(--muted);justify-content:center;font-size:13px;padding:20px}
-footer{margin-top:40px;font-size:12px;color:var(--muted);text-align:center}
+.app{display:flex;align-items:center;gap:16px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:18px;padding:14px 16px;text-decoration:none;color:inherit;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.28);transition:border-color .2s,transform .2s}
+.app:hover,.app:focus-visible{border-color:rgba(41,230,240,.6);outline:none}
+.app:active{transform:scale(.985)}
+.app img{width:58px;height:58px;border-radius:14px;border:1px solid rgba(228,201,133,.35);flex:none}
+.app .t{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:700;font-size:21px;line-height:1.15;color:var(--gold)}
+.app .s{font-size:13px;color:var(--muted);margin-top:3px}
+.app .ext{font-size:11px;color:#8FDDE3;margin-top:4px;letter-spacing:.02em}
+.app .go{margin-left:auto;color:var(--neon);font-size:22px;text-shadow:0 0 8px rgba(41,230,240,.7)}
+.soon{border-style:dashed;background:none;box-shadow:none;color:var(--muted);justify-content:center;font-size:13px;padding:18px}
+footer{margin-top:36px;font-size:12px;color:var(--muted);text-align:center;letter-spacing:.04em}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="eyebrow">Web-Apps</div>
-  <h1>Lerch <b>Apps</b></h1>
-  <div class="rule"></div>
+  <h1><img class="logo" src="logo.png" alt="Lerch Apps" width="900" height="558"></h1>
+  <div class="rule" aria-hidden="true"><span></span></div>
   <div class="group">Hotel Vienna</div>
-  <a class="app" href="https://claude.ai/artifact/HSiBMqAjiwTuUvUbfe9JJz" target="_blank" rel="noopener"><img src="icons/hv-finanz.png" alt=""><div><div class="t">Hotel Vienna Finanz</div><div class="s">Bankkonto live: Eingänge, Ausgänge, Belege</div><div class="ext">öffnet in Claude</div></div><span class="go">›</span></a>
-  <a class="app" href="https://claude.ai/artifact/NfRH85SZFnQLztg5gG8shU" target="_blank" rel="noopener"><img src="icons/hv-umsatz.png" alt=""><div><div class="t">Hotel Vienna</div><div class="s">Umsatz und Auslastung aus Apaleo</div><div class="ext">öffnet in Claude</div></div><span class="go">›</span></a>
+  <a class="app" href="https://claude.ai/artifact/HSiBMqAjiwTuUvUbfe9JJz" target="_blank" rel="noopener"><img src="icons/hv-finanz.png" alt=""><div><div class="t">Hotel Vienna Finanz</div><div class="s">Bankkonto live: Eingänge, Ausgänge, Belege</div><div class="ext">öffnet in Claude</div></div><span class="go" aria-hidden="true">›</span></a>
+  <a class="app" href="https://claude.ai/artifact/NfRH85SZFnQLztg5gG8shU" target="_blank" rel="noopener"><img src="icons/hv-umsatz.png" alt=""><div><div class="t">Hotel Vienna</div><div class="s">Umsatz und Auslastung aus Apaleo</div><div class="ext">öffnet in Claude</div></div><span class="go" aria-hidden="true">›</span></a>
   <div class="group">Privat</div>
-  <a class="app" href="chaoten-cash/"><img src="chaoten-cash/icon-180.png" alt=""><div><div class="t">Chaoten Cash</div><div class="s">Rechnungen scannen und unter Freunden aufteilen</div></div><span class="go">›</span></a>
+  <a class="app" href="chaoten-cash/"><img src="chaoten-cash/icon-180.png" alt=""><div><div class="t">Chaoten Cash</div><div class="s">Rechnungen scannen und unter Freunden aufteilen</div></div><span class="go" aria-hidden="true">›</span></a>
   <div class="app soon">Weitere Apps folgen</div>
   <footer>Thomas Lerch</footer>
 </div>

@@ -8,7 +8,9 @@ Sammlung der Web-Apps von Thomas Lerch. Immer auf Deutsch antworten, Anrede Du.
 - Neue App: Unterordner anlegen, `manifest.json` + `icon-180/192/512.png`, Karte in `index.html` ergänzen.
 
 ## Startseite als App
-- Die Startseite selbst ist installierbar („Lerch Apps“): `manifest.json` im Hauptordner, Symbole `icon-180/192/512.png`, `apple-touch-icon.png`, `favicon.png` (Monogramm „LA“, Schwarz/Gold auf Creme).
+- Die Startseite selbst ist installierbar („Lerch Apps“): `manifest.json` im Hauptordner, Symbole `icon-180/192/512.png`, `apple-touch-icon.png`, `favicon.png`.
+- **Logo (gewählt 10.12.2026, Vorschlag 10):** zweizeilig, Playfair Display 800 kursiv – „Lerch“ in Goldverlauf, „Apps“ in hellblauer Neonschrift (#29E6F0, Kern #E9FDFF) – auf Anthrazit-Verlauf mit feinem Goldrahmen. Schriftzug als `logo.png`, App-Symbol in `icon-*.png`. Vorschläge: Claude-Artifact „Lerch Apps – 25 Logo-Vorschläge“ (https://claude.ai/artifact/CtYpcr6J53gywRrHjEJRw9).
+- **Startseite im Logo-Design:** dunkler Anthrazit-Verlauf, Logo oben, Gruppentitel in Gold, Karten dunkel mit feinem Goldrand, Titel Playfair kursiv in Gold, Pfeile in Neon-Cyan. (Die einzelnen Apps wie Chaoten Cash bleiben hell mit Gold.)
 - Gruppen auf der Startseite: **Hotel Vienna** und **Privat**.
 - **Hotel Vienna** verlinkt auf Claude-Artifacts (laufen auf claude.ai, brauchen Thomas' Claude-Anmeldung; Links sind privat, enthalten aber keine Daten):
   - Hotel Vienna Finanz → https://claude.ai/artifact/HSiBMqAjiwTuUvUbfe9JJz (Symbol `icons/hv-finanz.png`, rotes Logo mit Bordeaux-Verlauf)
